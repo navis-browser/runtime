@@ -570,7 +570,9 @@ runtime.setDownloadDelegate({
       "download projection is mutable"
     );
     const expectedKeys = [
+      "attentionToken",
       "canCancel",
+      "canOpen",
       "canRetry",
       "currentBytes",
       "fileName",
@@ -603,7 +605,12 @@ runtime.setDownloadDelegate({
           download.currentBytes >= 0 &&
           Number.isSafeInteger(download.totalBytes) &&
           download.totalBytes >= 0 &&
+          (download.attentionToken === null ||
+            (typeof download.attentionToken === "string" &&
+              download.attentionToken.length > 0 &&
+              download.attentionToken.length <= 64)) &&
           typeof download.canCancel === "boolean" &&
+          typeof download.canOpen === "boolean" &&
           typeof download.canRetry === "boolean",
         "download projection is not normalized plain data"
       );
