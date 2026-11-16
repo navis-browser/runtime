@@ -207,7 +207,7 @@ index 5d026bcd546d8255b02c8274336a8883e925cf38..96b19b21e49c21a4f53896f31984d6c1
          if (
            this.element === event.target &&
 diff --git a/widget/gtk/nsWindow.cpp b/widget/gtk/nsWindow.cpp
-index 7c1b11fa21031392062f6f118e481a1da37e70c2..b54128fd06f5ccd7d2efb8a82464c13fbc0c76ab 100644
+index 63a03097115b9a18ccc9b28817ce8e65f5b1b43e..199e03b31f2c0299ce0128159a4f829786aa4a5c 100644
 --- a/widget/gtk/nsWindow.cpp
 +++ b/widget/gtk/nsWindow.cpp
 @@ -3207,6 +3207,15 @@ void nsWindow::OnContainerFocusInEvent(GdkEventFocus* aEvent) {

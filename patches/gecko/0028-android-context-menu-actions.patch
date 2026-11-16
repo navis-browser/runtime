@@ -135,20 +135,21 @@ index 0000000000000000000000000000000000000000..8e0580e8b8ab7bca9e8e7831fc441333
 +  }
 +}
 diff --git a/mobile/shared/actors/ContentDelegateChild.sys.mjs b/mobile/shared/actors/ContentDelegateChild.sys.mjs
+index 8552387bddb39a564e9a8244cf35385183b2710a..b386e72ff168a8446f40bd9f88b668ca36868de0 100644
 --- a/mobile/shared/actors/ContentDelegateChild.sys.mjs
 +++ b/mobile/shared/actors/ContentDelegateChild.sys.mjs
-@@ -7,6 +7,8 @@
+@@ -7,6 +7,8 @@ import { GeckoViewActorChild } from "resource://gre/modules/GeckoViewActorChild.
  const lazy = {};
-
+ 
  ChromeUtils.defineESModuleGetters(lazy, {
 +  E10SUtils: "resource://gre/modules/E10SUtils.sys.mjs",
 +  selectedTextURL: "resource://gre/modules/DesktopAddressInput.sys.mjs",
    ManifestObtainer: "resource://gre/modules/ManifestObtainer.sys.mjs",
    SelectionUtils: "resource://gre/modules/SelectionUtils.sys.mjs",
    SpellCheckHelper: "resource://gre/modules/InlineSpellChecker.sys.mjs",
-@@ -16,6 +18,103 @@
+@@ -16,6 +18,103 @@ ChromeUtils.defineESModuleGetters(lazy, {
  const MAX_TEXT_LENGTH = 4096;
-
+ 
  export class ContentDelegateChild extends GeckoViewActorChild {
 +  #navisContextTarget = null;
 +  #navisContextToken = 0;
@@ -250,9 +251,9 @@ diff --git a/mobile/shared/actors/ContentDelegateChild.sys.mjs b/mobile/shared/a
    notifyParentOfViewportFit() {
      if (this.triggerViewportFitChange) {
        this.contentWindow.cancelIdleCallback(this.triggerViewportFitChange);
-@@ -126,8 +225,21 @@
+@@ -126,8 +225,21 @@ export class ContentDelegateChild extends GeckoViewActorChild {
      debug`handleEvent: ${aEvent.type}`;
-
+ 
      switch (aEvent.type) {
 +      case "mozcaretstatechanged": {
 +        if (!aEvent.isTrusted || aEvent.collapsed ||
@@ -272,11 +273,11 @@ diff --git a/mobile/shared/actors/ContentDelegateChild.sys.mjs b/mobile/shared/a
 +        if (!aEvent.isTrusted || aEvent.defaultPrevented) {
            return;
          }
-
-@@ -154,7 +266,9 @@
+ 
+@@ -154,7 +266,9 @@ export class ContentDelegateChild extends GeckoViewActorChild {
            return Services.io.newURI(aUri, null, aBaseUri).displaySpec;
          }
-
+ 
 -        const node = aEvent.composedTarget;
 +        const node = aEvent.composedTarget?.nodeType === 1
 +          ? aEvent.composedTarget : aEvent.composedTarget?.parentElement;
@@ -284,7 +285,7 @@ diff --git a/mobile/shared/actors/ContentDelegateChild.sys.mjs b/mobile/shared/a
          const baseUri = node.ownerDocument.baseURIObject;
          const uri = createAbsoluteUri(
            baseUri,
-@@ -186,6 +300,9 @@
+@@ -186,6 +300,9 @@ export class ContentDelegateChild extends GeckoViewActorChild {
          const editable = textControl ? !node.disabled && !node.readOnly
            : Boolean(node.isContentEditable || node.ownerDocument.designMode === "on");
          this.#navisContextTarget = node;
@@ -299,15 +300,28 @@ index bfe51b03138c264bb4d310324eba4280b05eaaf8..fccf087ae78a845aaaff8c8aaf71ff4a
 --- a/mobile/shared/actors/ContentDelegateParent.sys.mjs
 +++ b/mobile/shared/actors/ContentDelegateParent.sys.mjs
 @@ -39,6 +39,7 @@ export class ContentDelegateParent extends GeckoViewActorParent {
-
+ 
        case "GeckoView:ContextMenu": {
          if (this.window.navisAndroidContextMenus) {
 +          return this.window.navisAndroidContextMenus.show(aMsg.data, this);
          }
          return this.eventDispatcher.sendRequest(
            "GeckoView:ContextMenu",
+diff --git a/mobile/shared/chrome/navis/host.js b/mobile/shared/chrome/navis/host.js
+index ec9bb9e34de45f17ee3f344085590d912499382b..f5725781afefb1910af81d86c2ef53b6965322c2 100644
+--- a/mobile/shared/chrome/navis/host.js
++++ b/mobile/shared/chrome/navis/host.js
+@@ -357,6 +357,7 @@ function registerFullscreenActors() {
+           "MozDOMFullscreen:Exited": {},
+           "MozDOMFullscreen:Request": {},
+           contextmenu: { capture: false, mozSystemGroup: true },
++          mozcaretstatechanged: { mozSystemGroup: true },
+         },
+       },
+       allFrames: true,
 diff --git a/mobile/shared/modules/navis/NavisAndroidContextMenus.sys.mjs b/mobile/shared/modules/navis/NavisAndroidContextMenus.sys.mjs
 new file mode 100644
+index 0000000000000000000000000000000000000000..01a654041232ff16600c66d14c2b11edc4308880
 --- /dev/null
 +++ b/mobile/shared/modules/navis/NavisAndroidContextMenus.sys.mjs
 @@ -0,0 +1,437 @@
@@ -748,14 +762,3 @@ new file mode 100644
 +}
 +
 +export { NavisAndroidContextMenus, createNavisAndroidContextMenuBridge };
-diff --git a/mobile/shared/chrome/navis/host.js b/mobile/shared/chrome/navis/host.js
---- a/mobile/shared/chrome/navis/host.js
-+++ b/mobile/shared/chrome/navis/host.js
-@@ -357,6 +357,7 @@
-           "MozDOMFullscreen:Exited": {},
-           "MozDOMFullscreen:Request": {},
-           contextmenu: { capture: false, mozSystemGroup: true },
-+          mozcaretstatechanged: { mozSystemGroup: true },
-         },
-       },
-       allFrames: true,

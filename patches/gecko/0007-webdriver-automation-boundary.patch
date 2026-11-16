@@ -887,9 +887,10 @@ index 54e29430c8ffce6ff39f3a5b446bf63050aaafdb..a72b7600c9190cea0ec2bf2d975d4fd6
      let extensionPolicy = Services.policies.getExtensionPolicy(extensionId);
      if (extensionPolicy) {
 diff --git a/toolkit/modules/AppConstants.sys.mjs b/toolkit/modules/AppConstants.sys.mjs
+index 8dd44355441f001a4130ced07d9f9fb4c9b9a388..fb2b4a80d610b42e642f5f1e5761e24a48c6b5aa 100644
 --- a/toolkit/modules/AppConstants.sys.mjs
 +++ b/toolkit/modules/AppConstants.sys.mjs
-@@ -146,6 +146,13 @@
+@@ -146,6 +146,13 @@ export var AppConstants = Object.freeze({
  #else
    false,
  #endif

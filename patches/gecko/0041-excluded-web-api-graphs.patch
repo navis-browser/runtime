@@ -16,8 +16,30 @@ index 65b19cff99541e2d8a5a5195c53f7f13dff05e7c..141135992e9f0d0bc9abcb61a1d79069
  
           // Bug 1682951
           "race:storage::Connection::Release\n"
+diff --git a/devtools/shared/loader/base-loader.sys.mjs b/devtools/shared/loader/base-loader.sys.mjs
+index 6eccf82d2e909317129be7776edd4e2e147e9a67..cca200d00df35a9c040dfc99f97e95092ad9d961 100644
+--- a/devtools/shared/loader/base-loader.sys.mjs
++++ b/devtools/shared/loader/base-loader.sys.mjs
+@@ -9,6 +9,7 @@ const systemPrincipal = Components.Constructor(
+   "nsIPrincipal"
+ )();
+ 
++import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
+ 
+ const lazy = {};
+@@ -136,8 +137,7 @@ function Sandbox(options) {
+       "Headers",
+       "InspectorCSSParser",
+       "InspectorUtils",
+-      "MIDIInputMap",
+-      "MIDIOutputMap",
++      ...(AppConstants.MOZ_WEB_DEVICE_APIS ? ["MIDIInputMap", "MIDIOutputMap"] : []),
+       "Node",
+       "TextDecoder",
+       "TextEncoder",
 diff --git a/dom/base/Document.cpp b/dom/base/Document.cpp
-index afd0f1c1ee2414098b32cef4d07a013999851886..05f1cd61f1e680f77d3975c4d817f308e7176a66 100644
+index b93d61f3d0eb29dd40632396464660a356b79999..812bf52dcc0d24b22d9c090cdfc222f2d171627d 100644
 --- a/dom/base/Document.cpp
 +++ b/dom/base/Document.cpp
 @@ -265,7 +265,9 @@
@@ -30,7 +52,7 @@ index afd0f1c1ee2414098b32cef4d07a013999851886..05f1cd61f1e680f77d3975c4d817f308
  #include "mozilla/dom/WindowBinding.h"
  #include "mozilla/dom/WindowContext.h"
  #include "mozilla/dom/WindowGlobalChild.h"
-@@ -18976,24 +18978,31 @@ void Document::MaybeAllowStorageForOpenerAfterUserInteraction() {
+@@ -18969,24 +18971,31 @@ void Document::MaybeAllowStorageForOpenerAfterUserInteraction() {
    }
  
    RefPtr<Document> self(this);
@@ -881,7 +903,7 @@ index 3f7ee038c0be59a3cd4b5cb956377438e816653d..91ad1364c45611e1610546fea39c75bd
    // The number of unload and beforeunload event listeners registered on this
    // window.
 diff --git a/dom/base/nsGlobalWindowOuter.cpp b/dom/base/nsGlobalWindowOuter.cpp
-index dae1134fa1641788837cbfac0b4f9f95c979ab15..fa4dc5f61c10219df67255e094edb9fc90d0dd74 100644
+index a5f443bc61c2022a1cf1b0403bdac8c52fb4e334..cdf5fa17b331501437c26bf461d63dd526d443f3 100644
 --- a/dom/base/nsGlobalWindowOuter.cpp
 +++ b/dom/base/nsGlobalWindowOuter.cpp
 @@ -180,9 +180,15 @@
@@ -919,7 +941,7 @@ index dae1134fa1641788837cbfac0b4f9f95c979ab15..fa4dc5f61c10219df67255e094edb9fc
  #include "mozilla/dom/WebIDLGlobalNameHash.h"
  #include "mozilla/dom/WindowBinding.h"
  #include "mozilla/dom/Worklet.h"
-@@ -4208,10 +4222,12 @@ nsresult nsGlobalWindowOuter::ProcessWidgetFullscreenRequest(
+@@ -4232,10 +4246,12 @@ nsresult nsGlobalWindowOuter::ProcessWidgetFullscreenRequest(
    }
  
  #if defined(NIGHTLY_BUILD) && defined(XP_WIN)
@@ -932,7 +954,7 @@ index dae1134fa1641788837cbfac0b4f9f95c979ab15..fa4dc5f61c10219df67255e094edb9fc
  #endif  // NIGHTLY_BUILD && XP_WIN
    FinishFullscreenChange(aFullscreen);
    return NS_OK;
-@@ -6593,13 +6609,17 @@ void nsGlobalWindowOuter::SetIsBackground(bool aIsBackground) {
+@@ -6617,13 +6633,17 @@ void nsGlobalWindowOuter::SetIsBackground(bool aIsBackground) {
        // Stop the vr telemery time spent when it switches to
        // the background window.
        inner->StopGamepadHaptics();
@@ -1005,21 +1027,22 @@ index 2a2ec2882e1ce2f40dbb77a07f4912b1ab3add48..ba50a2040a40c7bada0b072cfe512497
    RefPtr<mozilla::dom::Navigation> mNavigation;
  
 diff --git a/dom/bindings/Bindings.conf b/dom/bindings/Bindings.conf
+index 6bee56309645b9ef26dab74f41f28c3703c85e97..a1703790083dcda02c9ea2bb90bb88ea6b61484c 100644
 --- a/dom/bindings/Bindings.conf
 +++ b/dom/bindings/Bindings.conf
-@@ -130,6 +130,11 @@
- 
- 'Credential' : {
+@@ -132,6 +132,11 @@ DOMInterfaces = {
      'concrete': True,
-+},
-+
+ },
+ 
 +'CredentialsContainer': {
 +    # WebAuthn and AbortSignal reasons still need a context with identity off.
 +    'implicitJSContext': ['get', 'create'],
- },
- 
++},
++
  'Crypto' : {
-@@ -2176,3 +2181,7 @@
+     'headerFile': 'Crypto.h'
+ },
+@@ -2176,3 +2181,7 @@ TemplatedAttributes = {
  ],
  
  }
@@ -1557,7 +1580,7 @@ index 7561b9d512e18fe49dfedccec31a92a4e7089ed9..9faaadafac2390dd65ba21c38f0a8ec4
    LayoutDeviceIntPoint GetClientOffset() const { return mClientOffset; }
    LayoutDeviceIntPoint GetChromeOffset() const { return mChromeOffset; };
 diff --git a/dom/ipc/BrowserParent.cpp b/dom/ipc/BrowserParent.cpp
-index 7efb717cde78120df4034ce4c45568bcd883aa6d..02c5a863a4c1ab408e870fa4d54e537d25c7c158 100644
+index 4428aa445c628f1cbc64848070fca0667ec38482..48f1fa37f9e579edf5ebd412f76fd70fb69b84af 100644
 --- a/dom/ipc/BrowserParent.cpp
 +++ b/dom/ipc/BrowserParent.cpp
 @@ -44,7 +44,9 @@
@@ -1665,7 +1688,7 @@ index 544b722da60eaea598d4275392d034a19299b92b..b95ab6d6d271411f4260971dd7096980
    bool SendLoadRemoteScript(const nsAString& aURL,
                              const bool& aRunInGlobalScope);
 diff --git a/dom/ipc/ContentChild.cpp b/dom/ipc/ContentChild.cpp
-index f488257f087499f70b66171b4e78943eb073e9b9..25a61568f7a74d3683ee5c1e6c25475e7cb7460d 100644
+index 75c48dfb13c14a4f7f2823305e49bc20c14fa4b1..42bb3cd38b40ce55004503ce6c3c9c6f929d8891 100644
 --- a/dom/ipc/ContentChild.cpp
 +++ b/dom/ipc/ContentChild.cpp
 @@ -280,7 +280,9 @@
@@ -1678,7 +1701,7 @@ index f488257f087499f70b66171b4e78943eb073e9b9..25a61568f7a74d3683ee5c1e6c25475e
  #include "gfxPlatform.h"
  #include "gfxPlatformFontList.h"
  #include "mozilla/RemoteSpellCheckEngineChild.h"
-@@ -1567,14 +1569,22 @@ void CGSShutdownServerConnections();
+@@ -1581,14 +1583,22 @@ void CGSShutdownServerConnections();
  mozilla::ipc::IPCResult ContentChild::RecvInitRendering(
      Endpoint<PCompositorManagerChild>&& aCompositor,
      Endpoint<PImageBridgeChild>&& aImageBridge,
@@ -1701,7 +1724,7 @@ index f488257f087499f70b66171b4e78943eb073e9b9..25a61568f7a74d3683ee5c1e6c25475e
  
    // Note that for all of the methods below, if it can fail, it should only
    // return false if the failure is an IPDL error. In such situations,
-@@ -1595,10 +1605,13 @@ mozilla::ipc::IPCResult ContentChild::RecvInitRendering(
+@@ -1609,10 +1619,13 @@ mozilla::ipc::IPCResult ContentChild::RecvInitRendering(
                                          imageBridgeNamespace)) {
      return GetResultForRenderingInitFailure(aImageBridge.OtherChildID());
    }
@@ -1715,7 +1738,7 @@ index f488257f087499f70b66171b4e78943eb073e9b9..25a61568f7a74d3683ee5c1e6c25475e
    RemoteMediaManagerChild::InitForGPUProcess(std::move(aVideoManager));
  
  #if defined(XP_MACOSX) && !defined(MOZ_SANDBOX)
-@@ -1616,14 +1629,22 @@ mozilla::ipc::IPCResult ContentChild::RecvInitRendering(
+@@ -1630,14 +1643,22 @@ mozilla::ipc::IPCResult ContentChild::RecvInitRendering(
  mozilla::ipc::IPCResult ContentChild::RecvReinitRendering(
      Endpoint<PCompositorManagerChild>&& aCompositor,
      Endpoint<PImageBridgeChild>&& aImageBridge,
@@ -1738,7 +1761,7 @@ index f488257f087499f70b66171b4e78943eb073e9b9..25a61568f7a74d3683ee5c1e6c25475e
  
    nsTArray<RefPtr<BrowserChild>> tabs = BrowserChild::GetAll();
  
-@@ -1640,10 +1661,13 @@ mozilla::ipc::IPCResult ContentChild::RecvReinitRendering(
+@@ -1654,10 +1675,13 @@ mozilla::ipc::IPCResult ContentChild::RecvReinitRendering(
                                            imageBridgeNamespace)) {
      return GetResultForRenderingInitFailure(aImageBridge.OtherChildID());
    }
@@ -1753,10 +1776,10 @@ index f488257f087499f70b66171b4e78943eb073e9b9..25a61568f7a74d3683ee5c1e6c25475e
  
    // Establish new PLayerTransactions.
 diff --git a/dom/ipc/ContentChild.h b/dom/ipc/ContentChild.h
-index 6b416c6cdc6032908c5331f3b10ba96bab185422..1156fe3ad16e58b9809b2633afc7f89a62406dd7 100644
+index 3a7b669e7fd746e7055c68cfdbd5c1e830770535..33cf243aa1f0f361f0b45fbe65239cf26e7be236 100644
 --- a/dom/ipc/ContentChild.h
 +++ b/dom/ipc/ContentChild.h
-@@ -165,14 +165,18 @@ class ContentChild final : public PContentChild,
+@@ -166,14 +166,18 @@ class ContentChild final : public PContentChild,
    mozilla::ipc::IPCResult RecvInitRendering(
        Endpoint<PCompositorManagerChild>&& aCompositor,
        Endpoint<PImageBridgeChild>&& aImageBridge,
@@ -1776,10 +1799,10 @@ index 6b416c6cdc6032908c5331f3b10ba96bab185422..1156fe3ad16e58b9809b2633afc7f89a
        nsTArray<uint32_t>&& namespaces);
  
 diff --git a/dom/ipc/ContentParent.cpp b/dom/ipc/ContentParent.cpp
-index a561fda8a743ec76220b202ffe72dffed4eaa8d1..2a13d564c2d617a600635470147592365f27f945 100644
+index 939c64d398f088090b8ef53f11ade25594199700..54e1e20c9b2bd002243c6c8d781af54718beba24 100644
 --- a/dom/ipc/ContentParent.cpp
 +++ b/dom/ipc/ContentParent.cpp
-@@ -3020,16 +3020,25 @@ bool ContentParent::InitInternal(ProcessPriority aInitialPriority) {
+@@ -3011,16 +3011,25 @@ bool ContentParent::InitInternal(ProcessPriority aInitialPriority) {
    // on demand.)
    Endpoint<PCompositorManagerChild> compositor;
    Endpoint<PImageBridgeChild> imageBridge;
@@ -1807,7 +1830,7 @@ index a561fda8a743ec76220b202ffe72dffed4eaa8d1..2a13d564c2d617a60063547014759236
                              namespaces);
    } else {
      // This can fail if we've already started shutting down the compositor
-@@ -3206,18 +3215,27 @@ void ContentParent::OnCompositorUnexpectedShutdown() {
+@@ -3190,18 +3199,27 @@ void ContentParent::OnCompositorUnexpectedShutdown() {
  
    Endpoint<PCompositorManagerChild> compositor;
    Endpoint<PImageBridgeChild> imageBridge;
@@ -1882,7 +1905,7 @@ index 91f170e7b9b83495f7d5a96758867c788a06aa32..244edc675bfb363d6c42f8d9a00fd252
      /** Records a history visit. */
      async VisitURI(nullable nsIURI aURI, nullable nsIURI aLastVisitedURI, uint32_t aFlags, uint64_t aBrowserId);
 diff --git a/dom/ipc/PContent.ipdl b/dom/ipc/PContent.ipdl
-index 040c1d9da96bb74b2d1e7dd4e62b2e28d5222cae..b189b27e4048b40414fc01838164d8eac2844cb7 100644
+index fadab6201389cebcf6fb8fd7c26152f8d76e031c..325af8964fea12a1cadf76023fcc2c4236bb538b 100644
 --- a/dom/ipc/PContent.ipdl
 +++ b/dom/ipc/PContent.ipdl
 @@ -40,7 +40,9 @@ include protocol PWindowGlobal;
@@ -1916,7 +1939,7 @@ index 040c1d9da96bb74b2d1e7dd4e62b2e28d5222cae..b189b27e4048b40414fc01838164d8ea
        uint32_t[] namespaces);
  
 diff --git a/dom/ipc/PWindowGlobal.ipdl b/dom/ipc/PWindowGlobal.ipdl
-index 92b4530a8cdb45decc5e6a09c290bba504cf5387..d08011b653d8fbd80508fe723378ab7a7dc51c18 100644
+index e80a69c477e58cb26dd9ede3714bcfe6da757b31..e6ec541a20bc35091a093b56fd62f16417bc34a2 100644
 --- a/dom/ipc/PWindowGlobal.ipdl
 +++ b/dom/ipc/PWindowGlobal.ipdl
 @@ -5,7 +5,9 @@
@@ -1979,7 +2002,7 @@ index 92b4530a8cdb45decc5e6a09c290bba504cf5387..d08011b653d8fbd80508fe723378ab7a
  
  child:
    async __delete__();
-@@ -241,10 +261,16 @@ parent:
+@@ -243,10 +263,16 @@ parent:
    // parent's MediaController can record the per-browsing-context override.
    async NotifyAudioSessionTypeOverride(AudioSessionType aType);
  
@@ -2011,7 +2034,7 @@ index 9f8b6e8ed6b50029101eb96a3b0b4f1319b9a38d..ecc7956174368cdddfd1086f740e2ec8
  #include "mozilla/dom/InProcessParent.h"
  #include "mozilla/dom/JSActorService.h"
 diff --git a/dom/ipc/WindowGlobalParent.cpp b/dom/ipc/WindowGlobalParent.cpp
-index 150bce24b708814b0c168c385b318a8b5272617f..62cba1c9f34f4c174e509e0ca8a01ba8811c9581 100644
+index 99be1963e3e72a7bae4a425a0c6cb7066a2a08b1..4fd608aa72992f6a98f6533f964698307875d8a7 100644
 --- a/dom/ipc/WindowGlobalParent.cpp
 +++ b/dom/ipc/WindowGlobalParent.cpp
 @@ -15,7 +15,9 @@
@@ -2060,7 +2083,7 @@ index 150bce24b708814b0c168c385b318a8b5272617f..62cba1c9f34f4c174e509e0ca8a01ba8
  #include "mozilla/dom/WindowGlobalChild.h"
  #include "mozilla/dom/ipc/IdType.h"
  #include "mozilla/dom/ipc/StructuredCloneData.h"
-@@ -1774,6 +1788,7 @@ IPCResult WindowGlobalParent::RecvGetStorageAccessPermission(
+@@ -1772,6 +1786,7 @@ IPCResult WindowGlobalParent::RecvGetStorageAccessPermission(
      return IPC_OK();
    }
  
@@ -2068,7 +2091,7 @@ index 150bce24b708814b0c168c385b318a8b5272617f..62cba1c9f34f4c174e509e0ca8a01ba8
    if (aIncludeIdentityCredential) {
      bool canCollect;
      rv = identity::CanSilentlyCollect(topPrincipal, principal, &canCollect);
-@@ -1786,6 +1801,7 @@ IPCResult WindowGlobalParent::RecvGetStorageAccessPermission(
+@@ -1784,6 +1799,7 @@ IPCResult WindowGlobalParent::RecvGetStorageAccessPermission(
        return IPC_OK();
      }
    }
@@ -2118,10 +2141,10 @@ index 150bce24b708814b0c168c385b318a8b5272617f..62cba1c9f34f4c174e509e0ca8a01ba8
  NS_IMPL_CYCLE_COLLECTION_CLASS(WindowGlobalParent)
  
 diff --git a/dom/ipc/WindowGlobalParent.h b/dom/ipc/WindowGlobalParent.h
-index 86e3cf5fa268e822f570910feb9d30fa8c5f0fde..0dfdf095d3aa509bddf0c98f797ea1809ecc2e28 100644
+index 6942b41e3e9d4d4507dcf1b6d8279037173b0e9d..e32234c4b0ea84e823fbefc175be52aaf59f43a2 100644
 --- a/dom/ipc/WindowGlobalParent.h
 +++ b/dom/ipc/WindowGlobalParent.h
-@@ -391,19 +391,21 @@ class WindowGlobalParent final : public WindowContext,
+@@ -392,19 +392,21 @@ class WindowGlobalParent final : public WindowContext,
    mozilla::ipc::IPCResult RecvNotifyAudioSessionTypeOverride(
        const dom::AudioSessionType& aType);
  
@@ -2146,10 +2169,10 @@ index 86e3cf5fa268e822f570910feb9d30fa8c5f0fde..0dfdf095d3aa509bddf0c98f797ea180
  
   private:
 diff --git a/dom/ipc/moz.build b/dom/ipc/moz.build
-index ab8f4334662e393708af3bf8a0b688693702cdd4..0e49f0b98ff3f0dd2de39a7bf1e97036d6bd0f81 100644
+index fe5607d0510154b2be47ebf533980d6ef92335cc..a5d5a7a1dcaa7f9a436b44e52013d3a3f76e4a93 100644
 --- a/dom/ipc/moz.build
 +++ b/dom/ipc/moz.build
-@@ -172,6 +172,7 @@ PREPROCESSED_IPDL_SOURCES += [
+@@ -174,6 +174,7 @@ PREPROCESSED_IPDL_SOURCES += [
      "PBrowser.ipdl",
      "PBrowserBridge.ipdl",
      "PContent.ipdl",
@@ -2157,7 +2180,7 @@ index ab8f4334662e393708af3bf8a0b688693702cdd4..0e49f0b98ff3f0dd2de39a7bf1e97036
  ]
  
  IPDL_SOURCES += [
-@@ -195,7 +196,6 @@ IPDL_SOURCES += [
+@@ -197,7 +198,6 @@ IPDL_SOURCES += [
      "PURLClassifierLocal.ipdl",
      "PURLClassifierLocalByName.ipdl",
      "PVsync.ipdl",
@@ -2519,9 +2542,10 @@ index 54f4b9cd81f1f8669a95ab77ed9744f83ed158df..5bf2cddc3f172b452c888a1cf2584910
  };
 +#endif
 diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
+index ca22fedd944a14fa1f697e1859b02510e20d2ee5..c1635026f0bc2aa0b5eacf090387cc2b5cf4899e 100644
 --- a/dom/webidl/moz.build
 +++ b/dom/webidl/moz.build
-@@ -473,7 +473,6 @@
+@@ -473,7 +473,6 @@ WEBIDL_FILES = [
      "BarProp.webidl",
      "BaseAudioContext.webidl",
      "BaseKeyframeTypes.webidl",
@@ -2529,7 +2553,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "BatteryManager.webidl",
      "BeforeUnloadEvent.webidl",
      "BiquadFilterNode.webidl",
-@@ -508,7 +507,6 @@
+@@ -508,7 +507,6 @@ WEBIDL_FILES = [
      "CookieStore.webidl",
      "CookieStoreManager.webidl",
      "CreateOfferRequest.webidl",
@@ -2537,7 +2561,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "Crypto.webidl",
      "CSPDictionaries.webidl",
      "CSPReport.webidl",
-@@ -589,7 +587,6 @@
+@@ -589,7 +587,6 @@ WEBIDL_FILES = [
      "DedicatedWorkerGlobalScope.webidl",
      "DelayNode.webidl",
      "DeviceMotionEvent.webidl",
@@ -2545,7 +2569,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "Directory.webidl",
      "Document.webidl",
      "DocumentFragment.webidl",
-@@ -761,7 +758,6 @@
+@@ -761,7 +758,6 @@ WEBIDL_FILES = [
      "IDBRequest.webidl",
      "IDBTransaction.webidl",
      "IDBVersionChangeEvent.webidl",
@@ -2553,7 +2577,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "IdleDeadline.webidl",
      "IIRFilterNode.webidl",
      "ImageBitmap.webidl",
-@@ -785,7 +781,6 @@
+@@ -785,7 +781,6 @@ WEBIDL_FILES = [
      "Location.webidl",
      "Lock.webidl",
      "LockManager.webidl",
@@ -2561,7 +2585,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "MathMLElement.webidl",
      "MediaDebugInfo.webidl",
      "MediaDeviceInfo.webidl",
-@@ -814,18 +809,9 @@
+@@ -814,18 +809,9 @@ WEBIDL_FILES = [
      "MediaTrackCapabilities.webidl",
      "MediaTrackSettings.webidl",
      "MediaTrackSupportedConstraints.webidl",
@@ -2580,7 +2604,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "MimeType.webidl",
      "MimeTypeArray.webidl",
      "MLS.webidl",
-@@ -863,11 +849,6 @@
+@@ -863,11 +849,6 @@ WEBIDL_FILES = [
      "PaintWorkletGlobalScope.webidl",
      "PannerNode.webidl",
      "ParentNode.webidl",
@@ -2592,7 +2616,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "Performance.webidl",
      "PerformanceEntry.webidl",
      "PerformanceEventTiming.webidl",
-@@ -913,8 +894,6 @@
+@@ -913,8 +894,6 @@ WEBIDL_FILES = [
      "ScrollAreaEvent.webidl",
      "ScrollTimeline.webidl",
      "Selection.webidl",
@@ -2601,7 +2625,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "ServiceWorker.webidl",
      "ServiceWorkerContainer.webidl",
      "ShadowRoot.webidl",
-@@ -1089,9 +1068,6 @@
+@@ -1089,9 +1068,6 @@ WEBIDL_FILES = [
      "ViewTimeline.webidl",
      "ViewTransition.webidl",
      "VisualViewport.webidl",
@@ -2611,7 +2635,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "VTTCue.webidl",
      "VTTRegion.webidl",
      "WakeLock.webidl",
-@@ -1099,7 +1075,6 @@
+@@ -1099,7 +1075,6 @@ WEBIDL_FILES = [
      "WaveShaperNode.webidl",
      "WebAuthentication.webidl",
      "WebGL2RenderingContext.webidl",
@@ -2619,7 +2643,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "WebGPU.webidl",
      "WebSocket.webidl",
      "WebTaskScheduling.webidl",
-@@ -1107,14 +1082,12 @@
+@@ -1107,14 +1082,12 @@ WEBIDL_FILES = [
      "WebTransportDatagramDuplexStream.webidl",
      "WebTransportError.webidl",
      "WebTransportSendReceiveStream.webidl",
@@ -2634,7 +2658,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "WorkerTestUtils.webidl",
      "Worklet.webidl",
      "WorkletGlobalScope.webidl",
-@@ -1289,7 +1262,6 @@
+@@ -1289,7 +1262,6 @@ GENERATED_EVENTS_WEBIDL_FILES = [
      "MediaRecorderErrorEvent.webidl",
      "MediaStreamEvent.webidl",
      "MediaStreamTrackEvent.webidl",
@@ -2642,7 +2666,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "NavigationCurrentEntryChangeEvent.webidl",
      "NotificationEvent.webidl",
      "OfflineAudioCompletionEvent.webidl",
-@@ -1314,10 +1286,6 @@
+@@ -1314,10 +1286,6 @@ GENERATED_EVENTS_WEBIDL_FILES = [
      "UDPMessageEvent.webidl",
      "UserProximityEvent.webidl",
      "WebGLContextEvent.webidl",
@@ -2653,7 +2677,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
  ]
  
  if CONFIG["MOZ_WEBRTC"]:
-@@ -1347,3 +1315,62 @@
+@@ -1347,3 +1315,62 @@ if CONFIG["ACCESSIBILITY"]:
      WEBIDL_FILES += [
          "AccessibleNode.webidl",
      ]
@@ -3027,7 +3051,7 @@ index 4863f628e17299bc0757eaceafaaa4ffd72b0cc8..85306f2ddbc21c95637075e043fa7d20
      }
  
 diff --git a/gfx/ipc/GPUProcessManager.cpp b/gfx/ipc/GPUProcessManager.cpp
-index 54ed5ab35c173829cbfda87e1e28f4f909062172..705e57632bf6d8d658a68469b5ca0fff28a81e60 100644
+index bd5b91f5e7e61f3afc6aa05934e35dd87945db8a..754a2c668e46166c7aa4f0c47e6020df90d5e2ac 100644
 --- a/gfx/ipc/GPUProcessManager.cpp
 +++ b/gfx/ipc/GPUProcessManager.cpp
 @@ -49,8 +49,12 @@
@@ -3043,7 +3067,7 @@ index 54ed5ab35c173829cbfda87e1e28f4f909062172..705e57632bf6d8d658a68469b5ca0fff
  #include "VsyncBridgeChild.h"
  #include "VsyncIOThreadHolder.h"
  #include "VsyncSource.h"
-@@ -467,8 +471,11 @@ nsresult GPUProcessManager::EnsureGPUReady() {
+@@ -463,8 +467,11 @@ nsresult GPUProcessManager::EnsureGPUReady() {
  }
  
  bool GPUProcessManager::EnsureProtocolsReady() {
@@ -3057,7 +3081,7 @@ index 54ed5ab35c173829cbfda87e1e28f4f909062172..705e57632bf6d8d658a68469b5ca0fff
  }
  
  bool GPUProcessManager::EnsureCompositorManagerChild() {
-@@ -528,6 +535,7 @@ bool GPUProcessManager::EnsureImageBridgeChild() {
+@@ -524,6 +531,7 @@ bool GPUProcessManager::EnsureImageBridgeChild() {
    return true;
  }
  
@@ -3065,7 +3089,7 @@ index 54ed5ab35c173829cbfda87e1e28f4f909062172..705e57632bf6d8d658a68469b5ca0fff
  bool GPUProcessManager::EnsureVRManager() {
    MOZ_DIAGNOSTIC_ASSERT(IsGPUReady());
  
-@@ -555,6 +563,7 @@ bool GPUProcessManager::EnsureVRManager() {
+@@ -551,6 +559,7 @@ bool GPUProcessManager::EnsureVRManager() {
    VRManagerChild::InitWithGPUProcess(std::move(childPipe), vrNamespace);
    return true;
  }
@@ -3073,7 +3097,7 @@ index 54ed5ab35c173829cbfda87e1e28f4f909062172..705e57632bf6d8d658a68469b5ca0fff
  
  #if defined(MOZ_WIDGET_ANDROID)
  RefPtr<UiCompositorControllerChild>
-@@ -1382,20 +1391,27 @@ bool GPUProcessManager::CreateContentBridges(
+@@ -1378,20 +1387,27 @@ bool GPUProcessManager::CreateContentBridges(
      ipc::EndpointProcInfo aOtherProcess,
      ipc::Endpoint<PCompositorManagerChild>* aOutCompositor,
      ipc::Endpoint<PImageBridgeChild>* aOutImageBridge,
@@ -3104,7 +3128,7 @@ index 54ed5ab35c173829cbfda87e1e28f4f909062172..705e57632bf6d8d658a68469b5ca0fff
      return false;
    }
    // RemoteMediaManager is only supported in the GPU process, so we allow this
-@@ -1407,7 +1423,9 @@ bool GPUProcessManager::CreateContentBridges(
+@@ -1403,7 +1419,9 @@ bool GPUProcessManager::CreateContentBridges(
    aNamespaces->AppendElement(compositorManagerNamespace);
    aNamespaces->AppendElement(compositorBridgeNamespace);
    aNamespaces->AppendElement(imageBridgeNamespace);
@@ -3114,7 +3138,7 @@ index 54ed5ab35c173829cbfda87e1e28f4f909062172..705e57632bf6d8d658a68469b5ca0fff
    return true;
  }
  
-@@ -1492,6 +1510,7 @@ ipc::EndpointProcInfo GPUProcessManager::GPUEndpointProcInfo() {
+@@ -1488,6 +1506,7 @@ ipc::EndpointProcInfo GPUProcessManager::GPUEndpointProcInfo() {
                     : ipc::EndpointProcInfo::Invalid();
  }
  
@@ -3122,7 +3146,7 @@ index 54ed5ab35c173829cbfda87e1e28f4f909062172..705e57632bf6d8d658a68469b5ca0fff
  bool GPUProcessManager::CreateContentVRManager(
      ipc::EndpointProcInfo aOtherProcess, dom::ContentParentId aChildId,
      uint32_t aNamespace, ipc::Endpoint<PVRManagerChild>* aOutEndpoint) {
-@@ -1528,6 +1547,7 @@ bool GPUProcessManager::CreateContentVRManager(
+@@ -1524,6 +1543,7 @@ bool GPUProcessManager::CreateContentVRManager(
    *aOutEndpoint = std::move(childPipe);
    return true;
  }
@@ -3131,7 +3155,7 @@ index 54ed5ab35c173829cbfda87e1e28f4f909062172..705e57632bf6d8d658a68469b5ca0fff
  void GPUProcessManager::CreateContentRemoteMediaManager(
      ipc::EndpointProcInfo aOtherProcess, dom::ContentParentId aChildId,
 diff --git a/gfx/ipc/GPUProcessManager.h b/gfx/ipc/GPUProcessManager.h
-index a2d464c125b6bf10615f65cd096c9ed46ebe8dd5..1c384aa252528f160fe5aee136452789703f0ca9 100644
+index 9d281f90b422dbda022f7e89699f8c734e9a4dd9..eb6507e547caa78359b5875fa64f00d31e2e327e 100644
 --- a/gfx/ipc/GPUProcessManager.h
 +++ b/gfx/ipc/GPUProcessManager.h
 @@ -56,7 +56,9 @@ namespace gfx {
@@ -3246,7 +3270,7 @@ index 0bcb62f453abc952d8241bf4159d748d16c478ab..1f7871f571294c64a0f52f7018bfb7ce
    async FlushActiveCheckerboardReportsDone();
  
 diff --git a/gfx/layers/ipc/CompositorBridgeParent.cpp b/gfx/layers/ipc/CompositorBridgeParent.cpp
-index 6e145f876d729a58634116bdb31ff3878378599a..11e075ff0a02ea1a1ca9003f456030b5be23a476 100644
+index 86ba66059db56bdec47e27551af4a675b6e45687..489c6c22feb7e8d697dbe79e01c0116cb4fb4849 100644
 --- a/gfx/layers/ipc/CompositorBridgeParent.cpp
 +++ b/gfx/layers/ipc/CompositorBridgeParent.cpp
 @@ -418,6 +418,7 @@ mozilla::ipc::IPCResult CompositorBridgeParent::RecvPause() {
@@ -3266,7 +3290,7 @@ index 6e145f876d729a58634116bdb31ff3878378599a..11e075ff0a02ea1a1ca9003f456030b5
  mozilla::ipc::IPCResult CompositorBridgeParent::RecvResume() {
    ResumeComposition();
 diff --git a/gfx/layers/ipc/CompositorBridgeParent.h b/gfx/layers/ipc/CompositorBridgeParent.h
-index 11d5c1653ba393db316c1fd514ffec14c75a030f..7ecca4b6b37d08c53f6f356c822ab2cd5f2509b7 100644
+index 136ee706609882bd2c0813e32b8b34f4c4da4f87..b944dfe62fe76938b3008b2e4ded4ce179672e6c 100644
 --- a/gfx/layers/ipc/CompositorBridgeParent.h
 +++ b/gfx/layers/ipc/CompositorBridgeParent.h
 @@ -199,7 +199,9 @@ class CompositorBridgeParentBase : public PCompositorBridgeParent,
@@ -3747,7 +3771,7 @@ index f63fe4e1c7735158f3cf43b02442183390572552..a257e2c595b6c35020e7f2aa7b74cec2
  // -----------------------------------------------------------------------------
  // BackgroundChildImpl::ThreadLocal
 diff --git a/ipc/glue/BackgroundParentImpl.cpp b/ipc/glue/BackgroundParentImpl.cpp
-index 34fbcb5027cfdef03b71c82e89a5771516eab86a..1b47199d83c34c4d9ab065d2409fc2c7a494ba70 100644
+index 9b66859d9c3697feb1d1842c4ea550f2eca6d307..676fb08e662d25a1d2c14d88e6d3b7afbd6179a3 100644
 --- a/ipc/glue/BackgroundParentImpl.cpp
 +++ b/ipc/glue/BackgroundParentImpl.cpp
 @@ -25,9 +25,15 @@
@@ -3789,7 +3813,7 @@ index 34fbcb5027cfdef03b71c82e89a5771516eab86a..1b47199d83c34c4d9ab065d2409fc2c7
  using mozilla::dom::PMLSTransactionParent;
  using mozilla::dom::PServiceWorkerContainerParent;
  using mozilla::dom::PServiceWorkerParent;
-@@ -1216,6 +1232,7 @@ mozilla::ipc::IPCResult BackgroundParentImpl::RecvCreateBoundStorageKeyParent(
+@@ -1217,6 +1233,7 @@ mozilla::ipc::IPCResult BackgroundParentImpl::RecvCreateBoundStorageKeyParent(
    return IPC_OK();
  }
  
@@ -3797,7 +3821,7 @@ index 34fbcb5027cfdef03b71c82e89a5771516eab86a..1b47199d83c34c4d9ab065d2409fc2c7
  mozilla::ipc::IPCResult BackgroundParentImpl::RecvCreateMIDIPort(
      Endpoint<PMIDIPortParent>&& aEndpoint, const MIDIPortInfo& aPortInfo,
      const bool& aSysexEnabled) {
-@@ -1235,7 +1252,9 @@ mozilla::ipc::IPCResult BackgroundParentImpl::RecvCreateMIDIPort(
+@@ -1236,7 +1253,9 @@ mozilla::ipc::IPCResult BackgroundParentImpl::RecvCreateMIDIPort(
  
    return IPC_OK();
  }
@@ -3807,7 +3831,7 @@ index 34fbcb5027cfdef03b71c82e89a5771516eab86a..1b47199d83c34c4d9ab065d2409fc2c7
  mozilla::ipc::IPCResult BackgroundParentImpl::RecvCreateMIDIManager(
      Endpoint<PMIDIManagerParent>&& aEndpoint) {
    AssertIsInMainProcess();
-@@ -1255,7 +1274,9 @@ mozilla::ipc::IPCResult BackgroundParentImpl::RecvCreateMIDIManager(
+@@ -1256,7 +1275,9 @@ mozilla::ipc::IPCResult BackgroundParentImpl::RecvCreateMIDIManager(
  
    return IPC_OK();
  }
@@ -3817,7 +3841,7 @@ index 34fbcb5027cfdef03b71c82e89a5771516eab86a..1b47199d83c34c4d9ab065d2409fc2c7
  mozilla::ipc::IPCResult BackgroundParentImpl::RecvHasMIDIDevice(
      HasMIDIDeviceResolver&& aResolver) {
    AssertIsInMainProcess();
-@@ -1274,6 +1295,7 @@ mozilla::ipc::IPCResult BackgroundParentImpl::RecvHasMIDIDevice(
+@@ -1275,6 +1296,7 @@ mozilla::ipc::IPCResult BackgroundParentImpl::RecvHasMIDIDevice(
  
    return IPC_OK();
  }
@@ -3913,10 +3937,10 @@ index 9c24b5b79ce49f9a05a936a7af7555db0d1dcec6..37f7bd3c054c0abd7acaa88c022ec556
      "PBackgroundStarter.ipdl",
      "PBackgroundTest.ipdl",
 diff --git a/js/xpconnect/src/Sandbox.cpp b/js/xpconnect/src/Sandbox.cpp
-index 2ac90e3f4c41f09dee82229e76dee8009c9e0ee0..ad7aecdc4137301b64813b9d301c796a1e9d6106 100644
+index d776b19b873f1ddeb6bac6b0a55260fbd70dd06a..e5a23ddf1ee529b47b605d0d55ee401aca34489c 100644
 --- a/js/xpconnect/src/Sandbox.cpp
 +++ b/js/xpconnect/src/Sandbox.cpp
-@@ -63,8 +63,10 @@
+@@ -64,8 +64,10 @@
  #include "mozilla/dom/LockManager.h"
  #include "mozilla/dom/MessageChannelBinding.h"
  #include "mozilla/dom/MessagePortBinding.h"
@@ -3927,7 +3951,7 @@ index 2ac90e3f4c41f09dee82229e76dee8009c9e0ee0..ad7aecdc4137301b64813b9d301c796a
  #include "mozilla/dom/ModuleLoader.h"
  #include "mozilla/dom/NodeBinding.h"
  #include "mozilla/dom/NodeFilterBinding.h"
-@@ -1001,10 +1003,12 @@ bool xpc::GlobalProperties::Parse(JSContext* cx, JS::HandleObject obj) {
+@@ -1000,10 +1002,12 @@ bool xpc::GlobalProperties::Parse(JSContext* cx, JS::HandleObject obj) {
        InspectorUtils = true;
      } else if (JS_LinearStringEqualsLiteral(nameStr, "MessageChannel")) {
        MessageChannel = true;
@@ -3940,7 +3964,7 @@ index 2ac90e3f4c41f09dee82229e76dee8009c9e0ee0..ad7aecdc4137301b64813b9d301c796a
      } else if (JS_LinearStringEqualsLiteral(nameStr, "Node")) {
        Node = true;
      } else if (JS_LinearStringEqualsLiteral(nameStr, "NodeFilter")) {
-@@ -1119,8 +1123,10 @@ bool xpc::GlobalProperties::Define(JSContext* cx, JS::HandleObject obj) {
+@@ -1118,8 +1122,10 @@ bool xpc::GlobalProperties::Define(JSContext* cx, JS::HandleObject obj) {
    if (MessageChannel && !MessagePort_Binding::CreateAndDefineOnGlobal(cx)) {
      return false;
    }
@@ -4058,9 +4082,10 @@ index 4f478b99b6f9976f05de624bbea8039d5ab275cc..db7014612f3b203b0b176dde76595563
        case EVENT_FULLSCREEN:
          final boolean fullscreen = message.getBoolean("enabled", false);
 diff --git a/mobile/shared/chrome/navis/host.js b/mobile/shared/chrome/navis/host.js
+index 5e20060e389a0f20afa77a69a6c9b4189771c9fd..e30b42f1afcf48aab9cd915cf015ac90055d62a1 100644
 --- a/mobile/shared/chrome/navis/host.js
 +++ b/mobile/shared/chrome/navis/host.js
-@@ -66,7 +66,7 @@
+@@ -66,7 +66,7 @@ const COMMANDS = [
  ];
  
  const PRODUCT_QUERIES = new Set([
@@ -4155,9 +4180,10 @@ index 61aa3f7a5347df98df08283fa139f11da9c7c60a..1963328fec5e098543ccdd3cad40dfe4
      }
      case "data:clear": {
 diff --git a/mobile/shared/modules/navis/moz.build b/mobile/shared/modules/navis/moz.build
+index 5d10c901c31a65f79034fbb2efa9151ef4e18b01..bc6a1c77d37a31429930c29e0d5579eadfb99536 100644
 --- a/mobile/shared/modules/navis/moz.build
 +++ b/mobile/shared/modules/navis/moz.build
-@@ -9,7 +9,6 @@
+@@ -9,7 +9,6 @@ if CONFIG["MOZ_NAVIS_ANDROID_RUNTIME"]:
          "/desktop-embedder/modules/CertificateSecurity.sys.mjs",
          "/desktop-embedder/modules/CertificateSecurityData.sys.mjs",
          "/desktop-embedder/modules/DesktopAddressInput.sys.mjs",
@@ -4166,7 +4192,7 @@ diff --git a/mobile/shared/modules/navis/moz.build b/mobile/shared/modules/navis
          "/desktop-embedder/modules/NavisAndroidSearch.sys.mjs",
          "/desktop-embedder/modules/NavisSearchPolicy.sys.mjs",
 diff --git a/netwerk/protocol/http/nsHttpChannel.cpp b/netwerk/protocol/http/nsHttpChannel.cpp
-index be0464d3911f0a1eca1155d883895ea192f81c89..2fd16472cc0cc7d5e72d5d7bf7a0be5692a1fec4 100644
+index a6c5525cc600952c26f808840160e9a1e9b142c4..eeeb8cdd691a2996c161bb3515a546bbba0d9ebc 100644
 --- a/netwerk/protocol/http/nsHttpChannel.cpp
 +++ b/netwerk/protocol/http/nsHttpChannel.cpp
 @@ -11,7 +11,9 @@
@@ -4179,7 +4205,7 @@ index be0464d3911f0a1eca1155d883895ea192f81c89..2fd16472cc0cc7d5e72d5d7bf7a0be56
  #include "mozilla/glean/AntitrackingMetrics.h"
  #include "mozilla/glean/NetwerkMetrics.h"
  #include "mozilla/glean/NetwerkProtocolHttpMetrics.h"
-@@ -6806,6 +6808,7 @@ nsresult nsHttpChannel::AsyncProcessRedirection(uint32_t redirectType) {
+@@ -6853,6 +6855,7 @@ nsresult nsHttpChannel::AsyncProcessRedirection(uint32_t redirectType) {
      }
    }
  
@@ -4187,7 +4213,7 @@ index be0464d3911f0a1eca1155d883895ea192f81c89..2fd16472cc0cc7d5e72d5d7bf7a0be56
    // if we have a Set-Login header, we should try to handle it here
    nsAutoCString setLogin;
    if (NS_SUCCEEDED(mResponseHead->GetHeader(nsHttp::Set_Login, setLogin))) {
-@@ -6831,7 +6834,7 @@ nsresult nsHttpChannel::AsyncProcessRedirection(uint32_t redirectType) {
+@@ -6878,7 +6881,7 @@ nsresult nsHttpChannel::AsyncProcessRedirection(uint32_t redirectType) {
        }
      }
    }
@@ -4293,14 +4319,13 @@ index 399beff97fdd6500d4391484e138fb8302198bd7..7c9200e5ac64ab0dbc143b9adf964a20
 +if CONFIG["MOZ_WEB_IDENTITY"]:
 +    DIRS += ["credentialmanagement"]
 diff --git a/toolkit/modules/AppConstants.sys.mjs b/toolkit/modules/AppConstants.sys.mjs
+index 5b23b7d945b59ba20f1a7d55f323cf870f41156f..71a5476c0a663d6e95f31faa13d7c4272ce0847b 100644
 --- a/toolkit/modules/AppConstants.sys.mjs
 +++ b/toolkit/modules/AppConstants.sys.mjs
-@@ -225,6 +225,34 @@
-   true,
- #else
+@@ -227,6 +227,34 @@ export var AppConstants = Object.freeze({
    false,
-+#endif
-+
+ #endif
+ 
 +  MOZ_WEB_DEVICE_APIS:
 +#ifdef MOZ_WEB_DEVICE_APIS
 +    true,
@@ -4327,18 +4352,19 @@ diff --git a/toolkit/modules/AppConstants.sys.mjs b/toolkit/modules/AppConstants
 +    true,
 +#else
 +    false,
- #endif
- 
++#endif
++
    MOZ_WEB_PUSH:
+ #ifdef MOZ_WEB_PUSH
+   true,
 diff --git a/toolkit/moz.configure b/toolkit/moz.configure
+index 4269f542d75efba44b030161abe463941d1ca4f6..d27d6824a764af1b09464626173af306fb98677f 100644
 --- a/toolkit/moz.configure
 +++ b/toolkit/moz.configure
-@@ -324,6 +324,70 @@
- 
- set_config("MOZ_EME_API", eme_api)
+@@ -326,6 +326,70 @@ set_config("MOZ_EME_API", eme_api)
  set_define("MOZ_EME_API", True, when=eme_api)
-+
-+
+ 
+ 
 +option(
 +    "--enable-web-device-apis",
 +    default=True,
@@ -4401,10 +4427,12 @@ diff --git a/toolkit/moz.configure b/toolkit/moz.configure
 +
 +set_config("MOZ_WEBXR", webxr)
 +set_define("MOZ_WEBXR", True, when=webxr)
- 
- 
++
++
  option(
-@@ -550,16 +614,16 @@
+     "--enable-web-push",
+     default=True,
+@@ -550,16 +614,16 @@ imply_option("--enable-replace-malloc", dmd, when=compile_environment)
  
  # midir-based Web MIDI support
  # ==============================================================
@@ -4414,16 +4442,13 @@ diff --git a/toolkit/moz.configure b/toolkit/moz.configure
 +def midir_linux_support(target, web_device_apis):
      return (
 -        target.kernel == "Linux" and target.os != "Android" and target.cpu != "riscv64"
--    )
--
--
++        web_device_apis and target.kernel == "Linux" and target.os != "Android" and target.cpu != "riscv64"
+     )
+ 
+ 
 -@depends(target, midir_linux_support)
 -def midir_support(target, midir_linux_support):
 -    if target.os in ("WINNT", "OSX") or midir_linux_support:
-+        web_device_apis and target.kernel == "Linux" and target.os != "Android" and target.cpu != "riscv64"
-+    )
-+
-+
 +@depends(target, midir_linux_support, web_device_apis)
 +def midir_support(target, midir_linux_support, web_device_apis):
 +    if web_device_apis and (target.os in ("WINNT", "OSX") or midir_linux_support):
@@ -4431,10 +4456,10 @@ diff --git a/toolkit/moz.configure b/toolkit/moz.configure
  
  
 diff --git a/toolkit/xre/nsAppRunner.cpp b/toolkit/xre/nsAppRunner.cpp
-index b823c8b9a93be4054db11b4612014b5830a5de42..7976ea616448589647923cb8e0fbb34a349f558e 100644
+index f055b569982001b3e25f2ce02edc843bd8efc126..9aa27512ecc9a289487f48e0de3e1c8d5ed06f65 100644
 --- a/toolkit/xre/nsAppRunner.cpp
 +++ b/toolkit/xre/nsAppRunner.cpp
-@@ -4382,9 +4382,11 @@ int XREMain::XRE_mainInit(bool* aExitFlag,
+@@ -4378,9 +4378,11 @@ int XREMain::XRE_mainInit(bool* aExitFlag,
      MOZ_ASSERT(ChaosMode::isActive(ChaosFeature::Any));
    }
  
@@ -4476,7 +4501,7 @@ index 8fd787a0b331a14b0b2336444b959f9527d83b8d..fea0e79e7248e0212ac2d4dbe14e28fd
            process = MakeUnique<RDDProcessImpl>(std::move(*clientChannel),
                                                 *parentPID, messageChannelId);
 diff --git a/tools/fuzzing/ipc/IPCFuzzController.cpp b/tools/fuzzing/ipc/IPCFuzzController.cpp
-index f9fae8e397fa45249c0125ffd4b59a616de13383..6c26c3d0cff4a30beb373dc01734da49183db613 100644
+index c3a9fe78ad63c25852dba4548522b23578f3cde5..724ee9e9d774359f79036b3ac211b1df59d7637d 100644
 --- a/tools/fuzzing/ipc/IPCFuzzController.cpp
 +++ b/tools/fuzzing/ipc/IPCFuzzController.cpp
 @@ -73,7 +73,9 @@ IPCFuzzController::IPCFuzzController()
@@ -4880,24 +4905,3 @@ index 75d2dc06f5b5c59c11874b48f71cd3f9cb7ed90e..4b88817377dd8a062dbd6ea76c6e970a
    currentGuess = NS_GetTimerDeadlineHintOnCurrentThread(currentGuess,
                                                          kMaxTimerThreadBound);
  
-diff --git a/devtools/shared/loader/base-loader.sys.mjs b/devtools/shared/loader/base-loader.sys.mjs
---- a/devtools/shared/loader/base-loader.sys.mjs
-+++ b/devtools/shared/loader/base-loader.sys.mjs
-@@ -9,6 +9,7 @@
-   "nsIPrincipal"
- )();
- 
-+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
- import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
- 
- const lazy = {};
-@@ -136,8 +137,7 @@
-       "Headers",
-       "InspectorCSSParser",
-       "InspectorUtils",
--      "MIDIInputMap",
--      "MIDIOutputMap",
-+      ...(AppConstants.MOZ_WEB_DEVICE_APIS ? ["MIDIInputMap", "MIDIOutputMap"] : []),
-       "Node",
-       "TextDecoder",
-       "TextEncoder",

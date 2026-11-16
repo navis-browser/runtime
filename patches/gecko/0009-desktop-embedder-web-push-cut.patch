@@ -89,21 +89,22 @@ index 326a57da12a5611247c2048d9102e9f7a6b393aa..57243f04ceb0c2719c2e3af31fc16bed
      let pushSubscriptionActor = this._pushSubscriptionActor;
      if (pushSubscriptionActor) {
 diff --git a/dom/bindings/Bindings.conf b/dom/bindings/Bindings.conf
+index 5a1b86f566356b838a28c170dfaf21d2e24f7f7e..9d1ba3fb9151f9b405748ea6bdc0f85631806d43 100644
 --- a/dom/bindings/Bindings.conf
 +++ b/dom/bindings/Bindings.conf
-@@ -1677,6 +1677,10 @@
-         "GleanObject",
-         "GleanDualLabeledCounter",
+@@ -1679,6 +1679,10 @@ if not buildconfig.substs.get("MOZ_OBSERVABILITY_RUNTIME", False):
      ):
-+        DOMInterfaces.pop(interface)
-+
-+if not buildconfig.substs.get("MOZ_WEB_PUSH", False):
-+    for interface in ("PushEvent", "PushMessageData"):
          DOMInterfaces.pop(interface)
  
++if not buildconfig.substs.get("MOZ_WEB_PUSH", False):
++    for interface in ("PushEvent", "PushMessageData"):
++        DOMInterfaces.pop(interface)
++
  if buildconfig.substs.get("MOZ_DEVTOOLS") != "none":
+     DOMInterfaces.update({
+ 
 diff --git a/dom/ipc/ContentChild.cpp b/dom/ipc/ContentChild.cpp
-index bc026d0a5ba222723e70e1cd40161fe0aa374033..08262066fa56d46d4294f7decefec2430cdd41cc 100644
+index 796b255c5e6e3888721fcd8a68b0e8643bc71a0c..c86d120791657ce66a0dbeede2ebdd3910f7e8b5 100644
 --- a/dom/ipc/ContentChild.cpp
 +++ b/dom/ipc/ContentChild.cpp
 @@ -80,7 +80,9 @@
@@ -118,7 +119,7 @@ index bc026d0a5ba222723e70e1cd40161fe0aa374033..08262066fa56d46d4294f7decefec243
  #include "mozilla/dom/RemoteWorkerService.h"
  #include "mozilla/dom/ScreenOrientation.h"
 diff --git a/dom/ipc/ContentParent.cpp b/dom/ipc/ContentParent.cpp
-index 50a60cb9ec3a9758a76e60489e7b413be7740c7b..f31e14844406701e74dd053fbbf67fc2449b1094 100644
+index b9b41760738017ac4912b1d2fe37ecd6db831fc2..912dfec9d59b336366422cb716e769755afba3f0 100644
 --- a/dom/ipc/ContentParent.cpp
 +++ b/dom/ipc/ContentParent.cpp
 @@ -114,7 +114,9 @@
@@ -308,7 +309,7 @@ index 1f40c59051c06c76a0c447e51f95b5cfd80c59d3..487d897acf45fe72ba3a0ddc85de31f9
  class ExtendableMessageEvent final : public ExtendableEvent {
    JS::Heap<JS::Value> mData;
 diff --git a/dom/serviceworkers/ServiceWorkerManager.cpp b/dom/serviceworkers/ServiceWorkerManager.cpp
-index 2e641335fb3d205027d576df50dc59604c5d8db3..05df718043b2eff0ef09fc56d57aced08898650d 100644
+index b6fa2610ea1db28d8045c2a9c292cd786e678abc..056b4b1439bf842f25e25c12055a68515399006b 100644
 --- a/dom/serviceworkers/ServiceWorkerManager.cpp
 +++ b/dom/serviceworkers/ServiceWorkerManager.cpp
 @@ -77,7 +77,9 @@
@@ -383,6 +384,7 @@ index d25f08f78ead8cbcf1dcf6ba38dc7313c80dfd2d..0c56bf1f0eb4c9af56ccb0e600f6b279
    void WorkerIsIdle(ServiceWorkerInfo* aWorker);
  
 diff --git a/dom/serviceworkers/ServiceWorkerOp.cpp b/dom/serviceworkers/ServiceWorkerOp.cpp
+index 120557183fbd606fc926b31cc26bf3e244957ddb..fa234dea13d351ca2fb7712343098b0e2307bd55 100644
 --- a/dom/serviceworkers/ServiceWorkerOp.cpp
 +++ b/dom/serviceworkers/ServiceWorkerOp.cpp
 @@ -32,9 +32,11 @@
@@ -411,7 +413,7 @@ diff --git a/dom/serviceworkers/ServiceWorkerOp.cpp b/dom/serviceworkers/Service
  #include "nsISupportsImpl.h"
  #include "nsITimer.h"
  #include "nsIURI.h"
-@@ -744,6 +748,7 @@
+@@ -744,6 +748,7 @@ class CookieChangeEventOp final : public ExtendableEventOp {
    }
  };
  
@@ -419,7 +421,7 @@ diff --git a/dom/serviceworkers/ServiceWorkerOp.cpp b/dom/serviceworkers/Service
  /**
   * PushEventOp
   */
-@@ -915,6 +920,7 @@
+@@ -915,6 +920,7 @@ class PushSubscriptionChangeEventOp final : public ExtendableEventOp {
      return !DispatchFailed(rv);
    }
  };
@@ -427,7 +429,7 @@ diff --git a/dom/serviceworkers/ServiceWorkerOp.cpp b/dom/serviceworkers/Service
  
  class NotificationEventOp : public ExtendableEventOp,
                              public nsITimerCallback,
-@@ -2081,6 +2087,7 @@
+@@ -2081,6 +2087,7 @@ class ExtensionAPIEventOp final : public ServiceWorkerOp {
        op = MakeRefPtr<CookieChangeEventOp>(std::move(aArgs),
                                             std::move(aCallback));
        break;
@@ -435,7 +437,7 @@ diff --git a/dom/serviceworkers/ServiceWorkerOp.cpp b/dom/serviceworkers/Service
      case ServiceWorkerOpArgs::TServiceWorkerPushEventOpArgs:
        op = MakeRefPtr<PushEventOp>(std::move(aArgs), std::move(aCallback));
        break;
-@@ -2088,6 +2095,7 @@
+@@ -2088,6 +2095,7 @@ class ExtensionAPIEventOp final : public ServiceWorkerOp {
        op = MakeRefPtr<PushSubscriptionChangeEventOp>(std::move(aArgs),
                                                       std::move(aCallback));
        break;
@@ -581,7 +583,7 @@ index c96e1bfaf4fb0eeb273ffe19e95ab9f7a390afdc..076033dba097e08d464153e7d5088636
    class PendingFetchEvent final : public PendingFunctionalEvent {
     public:
 diff --git a/dom/serviceworkers/ServiceWorkerRegistration.cpp b/dom/serviceworkers/ServiceWorkerRegistration.cpp
-index 1e697822c7368cc2e0be0ba4856dbe47c1ddf112..1026c01487a5518e8620ee3ee80d95011e3d0013 100644
+index ccb5863631c5f06fee3ca84c141b3b85992ad50c..8879b39ea604992429f78b8cc7540fe93286e94e 100644
 --- a/dom/serviceworkers/ServiceWorkerRegistration.cpp
 +++ b/dom/serviceworkers/ServiceWorkerRegistration.cpp
 @@ -12,7 +12,9 @@
@@ -784,9 +786,10 @@ index c6c415ff429bce6abcf4c7b4609cae71440c7252..06ed680d3f6f147478293242cf3dbff2
    "midi",
    "storage-access", // Defined in https://privacycg.github.io/storage-access/#permissions-integration
 diff --git a/dom/webidl/ServiceWorkerGlobalScope.webidl b/dom/webidl/ServiceWorkerGlobalScope.webidl
+index c6202b80900933a5596fc319bfbb6fa0c05f9633..4398e7ded5073dba355683eea54cb180ae253694 100644
 --- a/dom/webidl/ServiceWorkerGlobalScope.webidl
 +++ b/dom/webidl/ServiceWorkerGlobalScope.webidl
-@@ -33,10 +33,12 @@
+@@ -33,10 +33,12 @@ interface ServiceWorkerGlobalScope : WorkerGlobalScope {
  };
  
  // These are from w3c.github.io/push-api/
@@ -973,9 +976,10 @@ index f9b903549171337d85639812c757f568125de353..2197e80f83938752e9fab006389d6413
      }
  
 diff --git a/toolkit/modules/AppConstants.sys.mjs b/toolkit/modules/AppConstants.sys.mjs
+index fb2b4a80d610b42e642f5f1e5761e24a48c6b5aa..032177043711727c236f0eface39ad19f95e694f 100644
 --- a/toolkit/modules/AppConstants.sys.mjs
 +++ b/toolkit/modules/AppConstants.sys.mjs
-@@ -184,6 +184,13 @@
+@@ -184,6 +184,13 @@ export var AppConstants = Object.freeze({
    false,
  #endif
  

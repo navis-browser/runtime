@@ -288,13 +288,13 @@ index 7669295cef9801852869c0b73e7babd05270e803..3f7ee038c0be59a3cd4b5cb956377438
    // This is the CC generation the last time we called CanSkip.
    uint32_t mCanSkipCCGeneration;
 diff --git a/dom/bindings/Bindings.conf b/dom/bindings/Bindings.conf
+index 52679b9b7a18bbac077500b8f19a41b2c14d6678..5a1b86f566356b838a28c170dfaf21d2e24f7f7e 100644
 --- a/dom/bindings/Bindings.conf
 +++ b/dom/bindings/Bindings.conf
-@@ -1649,6 +1649,35 @@
- },
+@@ -1650,6 +1650,35 @@ DOMInterfaces = {
  
  }
-+
+ 
 +if not buildconfig.substs.get("MOZ_OBSERVABILITY_RUNTIME", False):
 +    for interface in (
 +        "GleanImpl",
@@ -323,10 +323,11 @@ diff --git a/dom/bindings/Bindings.conf b/dom/bindings/Bindings.conf
 +        "GleanDualLabeledCounter",
 +    ):
 +        DOMInterfaces.pop(interface)
- 
++
  if buildconfig.substs.get("MOZ_DEVTOOLS") != "none":
      DOMInterfaces.update({
-@@ -2059,8 +2088,9 @@
+ 
+@@ -2059,8 +2088,9 @@ addExternalIface('nsIOpenWindowInfo', nativeType='nsIOpenWindowInfo',
                   notflattened=True)
  addExternalIface('nsICookieJarSettings', nativeType='nsICookieJarSettings',
                   notflattened=True)
@@ -339,7 +340,7 @@ diff --git a/dom/bindings/Bindings.conf b/dom/bindings/Bindings.conf
                   nativeType='nsISessionStoreRestoreData',
                   headerFile='nsISessionStoreRestoreData.h', notflattened=True)
 diff --git a/dom/ipc/ContentParent.cpp b/dom/ipc/ContentParent.cpp
-index c1331c230abf11a19eb78ed5e0251753bafa4b22..50a60cb9ec3a9758a76e60489e7b413be7740c7b 100644
+index d80e4b1359caccfea40c00a85941672febc4071a..b9b41760738017ac4912b1d2fe37ecd6db831fc2 100644
 --- a/dom/ipc/ContentParent.cpp
 +++ b/dom/ipc/ContentParent.cpp
 @@ -222,7 +222,9 @@
@@ -352,7 +353,7 @@ index c1331c230abf11a19eb78ed5e0251753bafa4b22..50a60cb9ec3a9758a76e60489e7b413b
  #include "nsIScriptError.h"
  #include "nsIScriptSecurityManager.h"
  #include "nsIServiceWorkerManager.h"
-@@ -1267,6 +1269,7 @@ mozilla::ipc::IPCResult ContentParent::RecvCreateGMPService() {
+@@ -1259,6 +1261,7 @@ mozilla::ipc::IPCResult ContentParent::RecvCreateGMPService() {
    return IPC_OK();
  }
  
@@ -360,7 +361,7 @@ index c1331c230abf11a19eb78ed5e0251753bafa4b22..50a60cb9ec3a9758a76e60489e7b413b
  IPCResult ContentParent::RecvAttributionEvent(
      const nsACString& aHost, PrivateAttributionImpressionType aType,
      uint32_t aIndex, const nsAString& aAd, const nsACString& aTargetHost) {
-@@ -1295,6 +1298,7 @@ IPCResult ContentParent::RecvAttributionConversion(
+@@ -1287,6 +1290,7 @@ IPCResult ContentParent::RecvAttributionConversion(
        aSourceHosts);
    return IPC_OK();
  }
@@ -369,10 +370,10 @@ index c1331c230abf11a19eb78ed5e0251753bafa4b22..50a60cb9ec3a9758a76e60489e7b413b
  static mozilla::glean::security::FissionPrincipalsExtra
  GetAndLogPrincipalValidationFailure(nsIPrincipal* aPrincipal,
 diff --git a/dom/ipc/ContentParent.h b/dom/ipc/ContentParent.h
-index 53ce9391a5c95b34c615e7f2a874868e098ed685..a37934bf36069b6e211574d868665006a634aaae 100644
+index 78c10f4523500314ef24ac1ea48bb3203431e11e..b0539e1ee5a0a6914e0c8e1181f906796bf9c357 100644
 --- a/dom/ipc/ContentParent.h
 +++ b/dom/ipc/ContentParent.h
-@@ -518,6 +518,7 @@ class ContentParent final : public PContentParent,
+@@ -519,6 +519,7 @@ class ContentParent final : public PContentParent,
      return PContentParent::RecvPHalConstructor(aActor);
    }
  
@@ -380,7 +381,7 @@ index 53ce9391a5c95b34c615e7f2a874868e098ed685..a37934bf36069b6e211574d868665006
    mozilla::ipc::IPCResult RecvAttributionEvent(
        const nsACString& aHost, PrivateAttributionImpressionType aType,
        uint32_t aIndex, const nsAString& aAd, const nsACString& aTargetHost);
-@@ -526,6 +527,7 @@ class ContentParent final : public PContentParent,
+@@ -527,6 +528,7 @@ class ContentParent final : public PContentParent,
        const Maybe<uint32_t>& aLookbackDays,
        const Maybe<PrivateAttributionImpressionType>& aImpressionType,
        const nsTArray<nsString>& aAds, const nsTArray<nsCString>& aSourceHosts);
@@ -389,7 +390,7 @@ index 53ce9391a5c95b34c615e7f2a874868e098ed685..a37934bf36069b6e211574d868665006
    PHeapSnapshotTempFileHelperParent* AllocPHeapSnapshotTempFileHelperParent();
  #endif
 diff --git a/dom/ipc/PContent.ipdl b/dom/ipc/PContent.ipdl
-index 3a8eed799e3f6cf5fcde837d02702eace3502b6c..d1d230695200d68549eb70c0ac4bccb3b7cb37a5 100644
+index 0016353dfc486a3b87e7a15d4eff5d57bb63104c..d551c5b195dee4e5a19abadf04a8ffd80baf9b41 100644
 --- a/dom/ipc/PContent.ipdl
 +++ b/dom/ipc/PContent.ipdl
 @@ -181,7 +181,9 @@ using mozilla::dom::Wireframe from "mozilla/dom/DocumentBinding.h";
@@ -402,7 +403,7 @@ index 3a8eed799e3f6cf5fcde837d02702eace3502b6c..d1d230695200d68549eb70c0ac4bccb3
  using nsIClipboard::ClipboardType from "nsIClipboard.h";
  using nsIUrlClassifierFeature::listType from "nsIUrlClassifierFeature.h";
  using mozilla::dom::ReferrerPolicy from "mozilla/dom/ReferrerPolicyBinding.h";
-@@ -1994,6 +1996,7 @@ parent:
+@@ -1997,6 +1999,7 @@ parent:
      async KillGPUProcess();
  #endif
  
@@ -410,7 +411,7 @@ index 3a8eed799e3f6cf5fcde837d02702eace3502b6c..d1d230695200d68549eb70c0ac4bccb3
    async AttributionEvent(nsCString aSourceHost,
                           PrivateAttributionImpressionType aType,
                           uint32_t aIndex, nsString aAd, nsCString aTargetHost);
-@@ -2004,6 +2007,7 @@ parent:
+@@ -2007,6 +2010,7 @@ parent:
                                PrivateAttributionImpressionType? aImpressionType,
                                nsString[] aAds,
                                nsCString[] aImpressionSourceHosts);
@@ -469,9 +470,10 @@ index 41234f3e925c30eb454a8898ec3933a3ac810fc2..a9e9473d56e3543f8d9c9ba21fd7e1f7
  
  partial interface Window {
 diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
+index ede3edb2637358ab411af1420e12ee7b6d0198d5..705aa6c77927aaece3905e83bffc6e8ba47d3519 100644
 --- a/dom/webidl/moz.build
 +++ b/dom/webidl/moz.build
-@@ -664,9 +664,6 @@
+@@ -664,9 +664,6 @@ WEBIDL_FILES = [
      "GeolocationPositionError.webidl",
      "GeometryUtils.webidl",
      "GetUserMediaRequest.webidl",
@@ -481,7 +483,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "Headers.webidl",
      "Highlight.webidl",
      "HighlightRegistry.webidl",
-@@ -1141,8 +1138,35 @@
+@@ -1141,8 +1138,35 @@ WEBIDL_FILES = [
      "XSLTProcessor.webidl",
  ]
  
@@ -537,7 +539,7 @@ index 766f82a5ee043944685922d20ac61d10aa29bedc..b2623fd31519d5c203cbbb9051f66539
  
  [target.'cfg(target_os = "windows")'.dependencies]
 diff --git a/gfx/wgpu_bindings/Cargo.toml b/gfx/wgpu_bindings/Cargo.toml
-index ac89d8a8036fbef8e6c61f4b34cd51a816219020..f8cf2eedaad2882577e9cb9c59c87ec00e720889 100644
+index abb30bb888c3c26f14fdc387ec7d93af81dc1bff..69d11f8b06187f25bb537aff4630d9cb50a90368 100644
 --- a/gfx/wgpu_bindings/Cargo.toml
 +++ b/gfx/wgpu_bindings/Cargo.toml
 @@ -12,7 +12,8 @@ publish = false
@@ -3343,7 +3345,7 @@ index 12c566969f4e1c6ed76e0c665df368265d03afdf..ef5121fc14e33f5afeb5ac1dd2c1e309
  if CONFIG["MOZ_ENABLE_DBUS"]:
      gkrust_features += ["with_dbus"]
 diff --git a/toolkit/library/rust/shared/Cargo.toml b/toolkit/library/rust/shared/Cargo.toml
-index f718778dcd942c130d4b6bfce1a4257489bc2ed9..b46d2c07b95b28598e2cc6fe0f16dae54ab4cb04 100644
+index b21faac8ac32414a051c29717bd97d22ce9bb4ec..a68a11869a5288667b22ee45d81407097b8b21d6 100644
 --- a/toolkit/library/rust/shared/Cargo.toml
 +++ b/toolkit/library/rust/shared/Cargo.toml
 @@ -22,7 +22,7 @@ static_prefs = { path = "../../../../modules/libpref/init/static_prefs" }
@@ -3353,7 +3355,7 @@ index f718778dcd942c130d4b6bfce1a4257489bc2ed9..b46d2c07b95b28598e2cc6fe0f16dae5
 -webrender_bindings = { path = "../../../../gfx/webrender_bindings" }
 +webrender_bindings = { path = "../../../../gfx/webrender_bindings", default-features = false }
  cubeb-coreaudio = { git = "https://github.com/mozilla/cubeb-coreaudio-rs", rev = "0bb8a45a040e85d313eb18deb36570e87df3a6af", optional = true, features=["vpio-forcelist"] }
- cubeb-pulse = { git = "https://github.com/mozilla/cubeb-pulse-rs", rev="5eb4d5bdb725d3d53e42cc88f82269fac2aa42b7", optional = true, features=["pulse-dlopen"] }
+ cubeb-pulse = { git = "https://github.com/mozilla/cubeb-pulse-rs", rev="18bcb4ecbdd6c812e1a422f5ab45d3d0e0e92be0", optional = true, features=["pulse-dlopen"] }
  cubeb-sys = { version = "0.32.0", optional = true, features=["gecko-in-tree"] }
 @@ -50,10 +50,10 @@ buildid_reader_ffi = { path = "../../buildid_reader/ffi" }
  chardetng_c = "1.0.0"
@@ -3420,7 +3422,7 @@ index f718778dcd942c130d4b6bfce1a4257489bc2ed9..b46d2c07b95b28598e2cc6fe0f16dae5
  crashreporter = ["crash_helper_client", "mozannotation_client"]
  with_dbus = ["audio_thread_priority/with_dbus"]
 diff --git a/toolkit/library/rust/shared/lib.rs b/toolkit/library/rust/shared/lib.rs
-index 178f56d1274f1ace583dffeeac525e2b02b31461..b3f2e245828283201905d33a68a377ed6f91720a 100644
+index 51afae845faf059fdcd4fd0c1a1811da40543781..1d65c031eaa6d8dad4bc8656feed2d988043adb9 100644
 --- a/toolkit/library/rust/shared/lib.rs
 +++ b/toolkit/library/rust/shared/lib.rs
 @@ -28,6 +28,7 @@ extern crate cubeb_pulse;
@@ -3439,7 +3441,7 @@ index 178f56d1274f1ace583dffeeac525e2b02b31461..b3f2e245828283201905d33a68a377ed
  extern crate jog;
  extern crate jsrust_shared;
  #[cfg(feature = "jxl_decoder")]
-@@ -141,6 +143,7 @@ extern crate widget_windows;
+@@ -140,6 +142,7 @@ extern crate widget_windows;
  
  extern crate origin_trials_ffi;
  
@@ -3447,7 +3449,7 @@ index 178f56d1274f1ace583dffeeac525e2b02b31461..b3f2e245828283201905d33a68a377ed
  extern crate dap_ffi;
  
  extern crate data_encoding_ffi;
-@@ -163,6 +166,7 @@ extern crate content_classifier_engine;
+@@ -162,6 +165,7 @@ extern crate content_classifier_engine;
  #[cfg(feature = "libz-rs-sys")]
  extern crate libz_rs_sys;
  
@@ -3456,9 +3458,10 @@ index 178f56d1274f1ace583dffeeac525e2b02b31461..b3f2e245828283201905d33a68a377ed
  
  extern crate log;
 diff --git a/toolkit/modules/ActorManagerParent.sys.mjs b/toolkit/modules/ActorManagerParent.sys.mjs
+index b2fb38d17129ea576548e73f3a5f58c65463e237..19024c5a0386e6415cc998eb4288de9364465676 100644
 --- a/toolkit/modules/ActorManagerParent.sys.mjs
 +++ b/toolkit/modules/ActorManagerParent.sys.mjs
-@@ -865,6 +865,11 @@
+@@ -865,6 +865,11 @@ if (AppConstants.MOZ_DESKTOP_EMBEDDER) {
    delete JSPROCESSACTORS.TranslationsEngine;
  }
  
@@ -3471,22 +3474,23 @@ diff --git a/toolkit/modules/ActorManagerParent.sys.mjs b/toolkit/modules/ActorM
  export var ActorManagerParent = {
    _addActors(actors, kind) {
 diff --git a/toolkit/modules/AppConstants.sys.mjs b/toolkit/modules/AppConstants.sys.mjs
+index 4cf78b8aceb6dd6641a5e4364b9e41fb5eb5dfb3..8dd44355441f001a4130ced07d9f9fb4c9b9a388 100644
 --- a/toolkit/modules/AppConstants.sys.mjs
 +++ b/toolkit/modules/AppConstants.sys.mjs
-@@ -48,6 +48,13 @@
+@@ -53,6 +53,13 @@ export var AppConstants = Object.freeze({
+   false,
+ #endif
  
-   MOZ_TELEMETRY_REPORTING:
- #ifdef MOZ_TELEMETRY_REPORTING
++  MOZ_OBSERVABILITY_RUNTIME:
++#ifdef MOZ_OBSERVABILITY_RUNTIME
 +  true,
 +#else
 +  false,
 +#endif
 +
-+  MOZ_OBSERVABILITY_RUNTIME:
-+#ifdef MOZ_OBSERVABILITY_RUNTIME
-   true,
- #else
-   false,
+   MOZ_UPDATER: @MOZ_UPDATER_BOOL@,
+ 
+   MOZ_WEBRTC: @MOZ_WEBRTC_BOOL@,
 diff --git a/toolkit/modules/moz.build b/toolkit/modules/moz.build
 index f82f7c7bb3a235ec81b4a00eaad0ecac374d7089..28b165e10fd3f2baa9fd3da3d630fca3388f176a 100644
 --- a/toolkit/modules/moz.build
@@ -3510,14 +3514,13 @@ index f82f7c7bb3a235ec81b4a00eaad0ecac374d7089..28b165e10fd3f2baa9fd3da3d630fca3
      EXTRA_JS_MODULES += [
          "AppServicesTracing.sys.mjs",
 diff --git a/toolkit/moz.configure b/toolkit/moz.configure
+index e2ad6ed2a2a186a54754887963d2e7772bb9ecb4..9c053db2e45121f6ffd002dbf41c2dcf5d247c53 100644
 --- a/toolkit/moz.configure
 +++ b/toolkit/moz.configure
-@@ -53,6 +53,20 @@
- set_define("MOZ_DESKTOP_EMBEDDER", True, when="--enable-desktop-embedder")
- imply_option(
+@@ -55,6 +55,20 @@ imply_option(
      "MOZ_DESKTOP_EMBEDDER_HISTORY", True, when="--enable-desktop-embedder"
-+
-+
+ 
+ 
 +option(
 +    "--enable-observability-runtime",
 +    default=True,
@@ -3530,10 +3533,12 @@ diff --git a/toolkit/moz.configure b/toolkit/moz.configure
 +
 +set_config("MOZ_OBSERVABILITY_RUNTIME", observability_runtime)
 +set_define("MOZ_OBSERVABILITY_RUNTIME", True, when=observability_runtime)
++
++
  
- 
- 
-@@ -1146,14 +1160,21 @@
+ option(
+     env="MOZ_STUB_INSTALLER",
+@@ -1146,14 +1160,21 @@ def telemetry_reporting_default(official, observability):
  
  option(
      env="MOZ_TELEMETRY_REPORTING",
@@ -3543,9 +3548,6 @@ diff --git a/toolkit/moz.configure b/toolkit/moz.configure
  )
  
 -set_define("MOZ_TELEMETRY_REPORTING", True, when="MOZ_TELEMETRY_REPORTING")
--
--
--@depends("MOZ_TELEMETRY_REPORTING", milestone.is_nightly)
 +
 +@depends("MOZ_TELEMETRY_REPORTING", observability_runtime)
 +def telemetry_reporting(reporting, observability):
@@ -3554,13 +3556,14 @@ diff --git a/toolkit/moz.configure b/toolkit/moz.configure
 +    return bool(reporting)
 +
 +set_define("MOZ_TELEMETRY_REPORTING", True, when=telemetry_reporting)
-+
-+
+ 
+ 
+-@depends("MOZ_TELEMETRY_REPORTING", milestone.is_nightly)
 +@depends(telemetry_reporting, milestone.is_nightly)
  def telemetry_on_by_default(reporting, is_nightly):
      return reporting and is_nightly
  
-@@ -4549,12 +4570,12 @@
+@@ -4549,12 +4570,12 @@ with only_when(artifact_builds & local_ml):
  set_config(
      "GECKO_TRACE_ENABLE",
      True,
@@ -3576,9 +3579,10 @@ diff --git a/toolkit/moz.configure b/toolkit/moz.configure
  
  
 diff --git a/toolkit/mozapps/extensions/AddonManager.sys.mjs b/toolkit/mozapps/extensions/AddonManager.sys.mjs
+index 4125355fbf149b976b94c15e76b971c86af86ccf..ae1fee390bff7a8101d3ceaece1ba13e14663185 100644
 --- a/toolkit/mozapps/extensions/AddonManager.sys.mjs
 +++ b/toolkit/mozapps/extensions/AddonManager.sys.mjs
-@@ -92,7 +92,6 @@
+@@ -92,7 +92,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
    Extension: "resource://gre/modules/Extension.sys.mjs",
    ObjectUtils: "resource://gre/modules/ObjectUtils.sys.mjs",
    RemoteSettings: "resource://services-settings/remote-settings.sys.mjs",
@@ -3586,7 +3590,7 @@ diff --git a/toolkit/mozapps/extensions/AddonManager.sys.mjs b/toolkit/mozapps/e
    isGatedPermissionType:
      "resource://gre/modules/addons/siteperms-addon-utils.sys.mjs",
    isKnownPublicSuffix:
-@@ -193,6 +192,11 @@
+@@ -193,6 +192,11 @@ const GMP_PROVIDER_REGISTERED_TOPIC = "gmp-provider-registered";
  // The maximum length of strings collected in the Glean addons.activeAddons/activeTheme/activeGMPlugins
  // metrics properties (e.g. description).
  const MAX_ADDON_STRING_LENGTH = 100;
@@ -3598,7 +3602,7 @@ diff --git a/toolkit/mozapps/extensions/AddonManager.sys.mjs b/toolkit/mozapps/e
  
  const UNNAMED_PROVIDER = "<unnamed-provider>";
  function providerName(aProvider) {
-@@ -5253,9 +5257,7 @@
+@@ -5253,9 +5257,7 @@ export class EnvironmentAddonBuilder {
            ),
            scope: addon.scope,
            type: addon.type,
@@ -3609,7 +3613,7 @@ diff --git a/toolkit/mozapps/extensions/AddonManager.sys.mjs b/toolkit/mozapps/e
            isSystem: addon.isSystem,
            isWebExtension: addon.isWebExtension,
            multiprocessCompatible: true,
-@@ -5282,9 +5284,7 @@
+@@ -5282,9 +5284,7 @@ export class EnvironmentAddonBuilder {
              appDisabled: addon.appDisabled,
              foreignInstall: this.enforceBoolean(addon.foreignInstall),
              hasBinaryComponents: false,
@@ -3620,7 +3624,7 @@ diff --git a/toolkit/mozapps/extensions/AddonManager.sys.mjs b/toolkit/mozapps/e
              signedState: addon.signedState,
              signedTypes: JSON.stringify(addon.signedTypes),
              quarantineIgnoredByApp: this.enforceBoolean(
-@@ -5342,10 +5342,8 @@
+@@ -5342,10 +5342,8 @@ export class EnvironmentAddonBuilder {
          scope: theme.scope,
          foreignInstall: this.enforceBoolean(theme.foreignInstall),
          hasBinaryComponents: false,
@@ -3633,7 +3637,7 @@ diff --git a/toolkit/mozapps/extensions/AddonManager.sys.mjs b/toolkit/mozapps/e
          signedState: theme.signedState,
          signedTypes: JSON.stringify(theme.signedTypes),
        };
-@@ -5418,6 +5416,10 @@
+@@ -5418,6 +5416,10 @@ AMTelemetry = {
    // init the telemetry event category and start listening for the events related to the
    // addons installation and management.
    onStartup() {
@@ -3645,10 +3649,10 @@ diff --git a/toolkit/mozapps/extensions/AddonManager.sys.mjs b/toolkit/mozapps/e
        return;
      }
 diff --git a/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs b/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs
-index 664a7d2368a428a9425b8297d4f1914339a88fc4..30a562c6237d733ced52e4379ae315afb6a6c4e6 100644
+index 55d05a8473b26a85e960437cb7a6de289ac1ab59..ee754d0420059badff0ec10f75982987894e5850 100644
 --- a/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs
 +++ b/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs
-@@ -3158,7 +3158,9 @@ export var XPIProvider = {
+@@ -3159,7 +3159,9 @@ export var XPIProvider = {
        Services.appinfo.annotateCrashReport("Add-ons", data);
      } catch (e) {}
  
@@ -3660,7 +3664,7 @@ index 664a7d2368a428a9425b8297d4f1914339a88fc4..30a562c6237d733ced52e4379ae315af
  
    /**
 diff --git a/toolkit/xre/nsAppRunner.cpp b/toolkit/xre/nsAppRunner.cpp
-index 83be944a364ad5d1c029627225d5173fbe563c52..b823c8b9a93be4054db11b4612014b5830a5de42 100644
+index 6153d33b8e9681741b1ddfb31a72806c7fbdd84e..f055b569982001b3e25f2ce02edc843bd8efc126 100644
 --- a/toolkit/xre/nsAppRunner.cpp
 +++ b/toolkit/xre/nsAppRunner.cpp
 @@ -12,7 +12,9 @@
@@ -3724,7 +3728,7 @@ index 83be944a364ad5d1c029627225d5173fbe563c52..b823c8b9a93be4054db11b4612014b58
      }
    }
  
-@@ -4533,13 +4542,13 @@ int XREMain::XRE_mainInit(bool* aExitFlag,
+@@ -4529,13 +4538,13 @@ int XREMain::XRE_mainInit(bool* aExitFlag,
      mAppData->flags |= NS_XRE_ENABLE_CRASH_REPORTER;
    }
  

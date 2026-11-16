@@ -1,4 +1,5 @@
 diff --git a/widget/gtk/GtkWidgets.cpp b/widget/gtk/GtkWidgets.cpp
+index 3386b5dd70d35415e89694eb468755814a10e69f..687936701270727be11d3f97b2c52d2bb61821ff 100644
 --- a/widget/gtk/GtkWidgets.cpp
 +++ b/widget/gtk/GtkWidgets.cpp
 @@ -5,6 +5,9 @@
@@ -11,7 +12,7 @@ diff --git a/widget/gtk/GtkWidgets.cpp b/widget/gtk/GtkWidgets.cpp
  #include "mozilla/Assertions.h"
  #include "mozilla/PodOperations.h"
  #include "mozilla/EnumeratedArray.h"
-@@ -493,6 +496,9 @@
+@@ -493,6 +496,9 @@ static GtkStyleContext* GetWidgetStyleInternal(Type aType) {
  }
  
  static void ResetWidgetCache() {
@@ -23,6 +24,7 @@ diff --git a/widget/gtk/GtkWidgets.cpp b/widget/gtk/GtkWidgets.cpp
        g_object_unref(style);
 diff --git a/widget/gtk/GtkWindowButtons.h b/widget/gtk/GtkWindowButtons.h
 new file mode 100644
+index 0000000000000000000000000000000000000000..16564d017dc6672995ebd41baa3a53382a4b9d91
 --- /dev/null
 +++ b/widget/gtk/GtkWindowButtons.h
 @@ -0,0 +1,200 @@
@@ -227,6 +229,7 @@ new file mode 100644
 +
 +#endif
 diff --git a/widget/gtk/nsNativeThemeGTK.cpp b/widget/gtk/nsNativeThemeGTK.cpp
+index 329065d1ca99fd6d04491ac736f019726a5a1e0e..21e2df65371cbd909165de9c5542b5bae62c3277 100644
 --- a/widget/gtk/nsNativeThemeGTK.cpp
 +++ b/widget/gtk/nsNativeThemeGTK.cpp
 @@ -8,6 +8,10 @@
@@ -240,11 +243,10 @@ diff --git a/widget/gtk/nsNativeThemeGTK.cpp b/widget/gtk/nsNativeThemeGTK.cpp
  #include "nsIFrame.h"
  
  #include "gfxContext.h"
-@@ -20,6 +24,90 @@
- using namespace mozilla;
+@@ -21,6 +25,90 @@ using namespace mozilla;
  using namespace mozilla::gfx;
  using namespace mozilla::widget;
-+
+ 
 +
 +static Maybe<GtkWindowButtons::Kind> NativeWindowButton(
 +    nsIFrame* aFrame, StyleAppearance aAppearance) {
@@ -328,28 +330,26 @@ diff --git a/widget/gtk/nsNativeThemeGTK.cpp b/widget/gtk/nsNativeThemeGTK.cpp
 +  const Rect source(0, 0, aSize.width, aSize.height);
 +  target->DrawSurface(surface, Rect(offset, source.Size()), source);
 +}
- 
++
  nsNativeThemeGTK::nsNativeThemeGTK() : Theme(ScrollbarStyle()) {}
  
-@@ -152,11 +240,12 @@
+ nsNativeThemeGTK::~nsNativeThemeGTK() { GtkWidgets::Shutdown(); }
+@@ -152,11 +240,12 @@ void nsNativeThemeGTK::DrawWidgetBackground(
                                         aDirtyRect, aDrawOverflow);
    }
  
 -  if (NS_WARN_IF(aAppearance != StyleAppearance::MozWindowDecorations)) {
--    return;
--  }
--
--  if (GdkIsWaylandDisplay()) {
 +  const auto button = NativeWindowButton(aFrame, aAppearance);
 +  if (NS_WARN_IF(!button && aAppearance != StyleAppearance::MozWindowDecorations)) {
-+    return;
-+  }
-+
+     return;
+   }
+ 
+-  if (GdkIsWaylandDisplay()) {
 +  if (!button && GdkIsWaylandDisplay()) {
      // We don't need to paint window decorations on Wayland, see the comments in
      // browser.css
      return;
-@@ -192,6 +281,15 @@
+@@ -192,6 +281,15 @@ void nsNativeThemeGTK::DrawWidgetBackground(
    LayoutDeviceIntRect widgetRect(0, 0, NS_lround(rect.Width()),
                                   NS_lround(rect.Height()));
  
@@ -365,17 +365,17 @@ diff --git a/widget/gtk/nsNativeThemeGTK.cpp b/widget/gtk/nsNativeThemeGTK.cpp
    // This is the rectangle that will actually be drawn, in gdk pixels
    LayoutDeviceIntRect drawingRect(
        int32_t(dirtyRect.X()), int32_t(dirtyRect.Y()),
-@@ -216,6 +314,9 @@
-   if (IsWidgetNonNative(aFrame, aAppearance) != NonNative::No) {
+@@ -217,6 +315,9 @@ bool nsNativeThemeGTK::CreateWebRenderCommandsForWidget(
      return Theme::CreateWebRenderCommandsForWidget(
          aBuilder, aResources, aSc, aManager, aFrame, aAppearance, aRect);
-+  }
+   }
 +  if (NativeWindowButton(aFrame, aAppearance)) {
 +    return false;  // Use the native GTK raster fallback, including on Wayland.
-   }
++  }
    if (aAppearance == StyleAppearance::MozWindowDecorations &&
        GdkIsWaylandDisplay()) {
-@@ -297,6 +398,14 @@
+     // On wayland we don't need to draw window decorations.
+@@ -297,6 +398,14 @@ LayoutDeviceIntSize nsNativeThemeGTK::GetMinimumWidgetSize(
    if (IsWidgetAlwaysNonNative(aFrame, aAppearance)) {
      return Theme::GetMinimumWidgetSize(aPresContext, aFrame, aAppearance);
    }
@@ -390,7 +390,7 @@ diff --git a/widget/gtk/nsNativeThemeGTK.cpp b/widget/gtk/nsNativeThemeGTK.cpp
    return {};
  }
  
-@@ -306,7 +415,24 @@
+@@ -306,7 +415,24 @@ bool nsNativeThemeGTK::ThemeSupportsWidget(nsPresContext* aPresContext,
    if (IsWidgetAlwaysNonNative(aFrame, aAppearance)) {
      return Theme::ThemeSupportsWidget(aPresContext, aFrame, aAppearance);
    }
@@ -417,9 +417,10 @@ diff --git a/widget/gtk/nsNativeThemeGTK.cpp b/widget/gtk/nsNativeThemeGTK.cpp
  
  bool nsNativeThemeGTK::ThemeDrawsFocusForWidget(nsIFrame* aFrame,
 diff --git a/widget/gtk/nsNativeThemeGTK.h b/widget/gtk/nsNativeThemeGTK.h
+index aa66612a99a53f8f3735b41391f80f55682d2566..09f8f2041711bed5cf4e4b3927ca13a62ec06f62 100644
 --- a/widget/gtk/nsNativeThemeGTK.h
 +++ b/widget/gtk/nsNativeThemeGTK.h
-@@ -52,6 +52,7 @@
+@@ -52,6 +52,7 @@ class nsNativeThemeGTK final : public mozilla::widget::Theme {
                                                      StyleAppearance) override;
  
    bool ThemeSupportsWidget(nsPresContext*, nsIFrame*, StyleAppearance) override;

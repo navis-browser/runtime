@@ -7,7 +7,7 @@
       "order": 1,
       "id": "desktop-embedder-build-mode",
       "patch": "patches/gecko/0001-desktop-embedder-build-mode.patch",
-      "sha256": "d58dc744ea01f1adf5b1cf5804a0c9b3deadcad7b07f35771229e409d495d403",
+      "sha256": "3ffe9189a9be2fc05f49d27dcb57e8ba32013df1e9436996d72336dce66c3d40",
       "classification": "final-capability-adapter",
       "intent": "Define the reusable desktop Runtime build, shared safe Core link and excluded product globals.",
       "invariants": [
@@ -60,7 +60,7 @@
       "order": 4,
       "id": "webextensions-product-boundaries",
       "patch": "patches/gecko/0004-webextensions-product-boundaries.patch",
-      "sha256": "b28c0e4e924ae9ca658fdc38c08b9cd6282e8688b59dfe82e758c972492abf6d",
+      "sha256": "57c58c66db8e41579040acec91b6b7455999f5c336a7c7afa0bd0fa0e471e6bb",
       "classification": "final-capability-adapter",
       "intent": "Retain reviewed built-ins, explicit signed profile installs, management restrictions and product safe-mode semantics on the required upstream WebExtensions runtime.",
       "invariants": [
@@ -77,7 +77,7 @@
       "order": 5,
       "id": "observability-runtime-gate",
       "patch": "patches/gecko/0006-observability-runtime-gate.patch",
-      "sha256": "cf9a565ea529b6ce65aeef27eddefc15f234ce9d0f904b5111c0c4dc134e09b9",
+      "sha256": "dbe5a23a8800d6dfb209c673eaf1fb6a43288cd52eb48d7578bca00a302759bf",
       "classification": "final-capability-adapter",
       "intent": "Remove disabled modern and legacy telemetry closures while retaining inert required interfaces and matching GTest support.",
       "invariants": [
@@ -92,7 +92,7 @@
       "order": 6,
       "id": "webdriver-automation-boundary",
       "patch": "patches/gecko/0007-webdriver-automation-boundary.patch",
-      "sha256": "836b3e2994bc4d82f4c800db32ce66f1256246c0c3394b88aae32e9b575989d1",
+      "sha256": "b2117c7db4f6534d9bd5e950d6eeb7d43e330ae3aba21a7b761a2dfc5fecbe78",
       "classification": "final-capability-adapter",
       "intent": "Retain content-only automation, explicit test-build privileges, virtual-authenticator routing and correct navigation realm lifetime.",
       "invariants": [
@@ -131,7 +131,7 @@
       "order": 7,
       "id": "encrypted-media-runtime-gate",
       "patch": "patches/gecko/0008-encrypted-media-runtime-gate.patch",
-      "sha256": "e5c11343298fbfef91942499b4404fff765b38bf2629741989964b1becbff7ce",
+      "sha256": "eab5ce3e4e155548ddc57bbeb1159ab8510f5c79faa2b73e40bdccf27b997996",
       "classification": "final-capability-adapter",
       "intent": "Gate encrypted-media Web exposure and concrete CDM/GMP distribution while retaining ordinary playback substrate.",
       "invariants": [
@@ -150,7 +150,7 @@
       "order": 8,
       "id": "desktop-embedder-web-push-cut",
       "patch": "patches/gecko/0009-desktop-embedder-web-push-cut.patch",
-      "sha256": "ee290e27b9d1ef2406242b66276f383dfc783d5804c9962f310fb8aad391aef8",
+      "sha256": "ef38797c42e7e0e5f553a313806997d60956ebf714027ab618f424c5e7dbf0ad",
       "classification": "final-capability-adapter",
       "intent": "Gate Web Push exposure and its full runtime closure while retaining ordinary Service Workers.",
       "invariants": [
@@ -169,7 +169,7 @@
       "order": 9,
       "id": "desktop-embedder-safe-browsing-reputation-cut",
       "patch": "patches/gecko/0010-desktop-embedder-safe-browsing-reputation-cut.patch",
-      "sha256": "8247c751884f014144b37bcb829378d34745e79157dad2c9165b52f1cb396380",
+      "sha256": "5fcb0df31438e2b0289e9aa09ea0430e106eb2990c47b95c4b18b26caa75d953",
       "classification": "final-capability-adapter",
       "intent": "Gate Safe Browsing and application reputation providers while retaining shared classifier substrate.",
       "invariants": [
@@ -187,7 +187,7 @@
       "order": 10,
       "id": "native-only-geolocation-policy",
       "patch": "patches/gecko/0011-native-only-geolocation-policy.patch",
-      "sha256": "bdfec07593bb00df580897bdfb49504e0464ef418f71d423431755929bd3417b",
+      "sha256": "04c610f245b3f806c302e2f03cb93fce56b161511326059e286815d07f75b811",
       "classification": "final-capability-adapter",
       "intent": "Use only native operating-system geolocation providers and preserve standard unavailable results without network fallback.",
       "invariants": [
@@ -205,7 +205,7 @@
       "order": 11,
       "id": "current-permissions-policy",
       "patch": "patches/gecko/0012-current-permissions-policy.patch",
-      "sha256": "4138469c53019d9249749e970afe2f826de1a046d7a0394cdf2a04b8e6778028",
+      "sha256": "a9ada4f6cbde32cf5ccf67cac47a70d8516b56d27f2cd4172aed1d2b8d51511a",
       "classification": "final-capability-adapter",
       "intent": "Retain current PermissionsPolicy headers, final-origin container inheritance, object/embed publication and sync-XHR enforcement.",
       "invariants": [
@@ -227,7 +227,7 @@
       "order": 12,
       "id": "internal-page-routing",
       "patch": "patches/gecko/0013-internal-page-routing.patch",
-      "sha256": "6868b24048477a1407881a050a01f63f89524892d8eb0801c51b84c2489f2e11",
+      "sha256": "9724565d304042521eea966ff693d7bd07bf84b1ed7e8522895772a70aa40d46",
       "classification": "final-capability-adapter",
       "intent": "Preserve engine recovery and standard about documents while owning navis URI principals and bounded settings History API routes.",
       "invariants": [
@@ -273,7 +273,7 @@
       "order": 14,
       "id": "native-input-anchor-lifecycle",
       "patch": "patches/gecko/0015-native-input-anchor-lifecycle.patch",
-      "sha256": "4a8012a0038e4185b05e072324111c30f4cdfe923489aaaa2636cbac5535c5be",
+      "sha256": "437432e5de62869b28d486d8a85044d3bfe1a176c6194591e1adce0cafeb68ae",
       "classification": "final-capability-adapter",
       "intent": "Preserve GTK IME focus and dismiss Select/date-time popups when their document anchor moves or disappears.",
       "invariants": [
@@ -320,7 +320,7 @@
       "order": 16,
       "id": "navis-remote-settings-policy",
       "patch": "patches/gecko/0017-navis-remote-settings-policy.patch",
-      "sha256": "41d44940e23c98d7d8d6ce5ee114cb9e32aa7aabbcc97b8547c4db5a10837c2f",
+      "sha256": "7627b57556d61b2a437a4c04bdc3e3752edb879dfb3825e5e011dbeb17b8a852",
       "classification": "final-capability-adapter",
       "intent": "Use product-selected collections and immutable packaged settings/attachments without background Remote Settings or profile-supplied network fallback.",
       "invariants": [
@@ -339,7 +339,7 @@
       "order": 17,
       "id": "native-webauthn-providers",
       "patch": "patches/gecko/0018-native-webauthn-providers.patch",
-      "sha256": "973bad0e05d614b6fa3bece73d4897f6df14330de37fea982873e737a10d06a1",
+      "sha256": "aef39786509ae47b1d86e0a1b133b41bfc3e29f201774606d220c933b7dd8831",
       "classification": "final-capability-adapter",
       "intent": "Preserve related-origin consent, bounded Windows ceremonies and the owned Android Credential Manager bridge without GMS lifecycle ownership.",
       "invariants": [
@@ -365,7 +365,7 @@
       "order": 18,
       "id": "desktop-embedder-builtin-dictionary-registry",
       "patch": "patches/gecko/0019-desktop-embedder-builtin-dictionary-registry.patch",
-      "sha256": "80a7a2346f221edf215421ec8c62b4c000b2c1a526f8c086bff5d0b42738e970",
+      "sha256": "6d6a2b74e3dc9d92d20dd8d38c83e8f0a2baf3be7927f99d53ea9b6fc17c8bcf",
       "classification": "final-capability-adapter",
       "intent": "Register packaged Hunspell dictionaries through the product-neutral extension registry.",
       "invariants": [
@@ -412,7 +412,7 @@
       "order": 21,
       "id": "page-devtools-hosts",
       "patch": "patches/gecko/0022-page-devtools-hosts.patch",
-      "sha256": "fac748309cf58c4ab0a1c4b5e8c48044175d492757dfdf2af9d37c4e8d3c6399",
+      "sha256": "4b8b874f6b583878897e164170a152a8ff168ce78372e68ba516af42a3f3e354",
       "classification": "final-capability-adapter",
       "intent": "Host upstream page DevTools on desktop and in-app Android, with retained typography, panel state, in-document popups and live responsive targets.",
       "invariants": [
@@ -429,7 +429,7 @@
       "order": 22,
       "id": "navis-product-brand-identity",
       "patch": "patches/gecko/0023-navis-product-brand-identity.patch",
-      "sha256": "9ba83ae1d7f2fa3ba26af725865b511c820f48623081bc5876a2669fefb7cadd",
+      "sha256": "6f6e09d0a99110083d849473f50be7d4bd629864f4d0822a95fa67cb3bfa3be0",
       "classification": "final-capability-adapter",
       "intent": "Project product version and brand to Android pages/extensions and retain Navis artwork when Mozilla translations are installed.",
       "invariants": [
@@ -452,7 +452,7 @@
       "order": 23,
       "id": "direct-navis-android-runtime",
       "patch": "patches/gecko/0024-direct-navis-android-runtime.patch",
-      "sha256": "200988945298485ad51d4f940ffbc5411567be34cfba66ee7c26dbc55dd891e4",
+      "sha256": "aaaf99c52b586b3e28ff0c3210b54dc3a84279a7710712b3d62ce78f72f12d0f",
       "classification": "final-capability-adapter",
       "intent": "Own Android Runtime/Session/View lifecycle, JNI, native and Gradle build/resource graphs, accessibility and profile-isolated process services.",
       "invariants": [
@@ -486,7 +486,7 @@
       "order": 24,
       "id": "android-webextensions-product-services",
       "patch": "patches/gecko/0025-android-webextensions-product-services.patch",
-      "sha256": "2982800dea93ca1c0d4b01e738e1605e512731207da7a52fd61a9344a480200b",
+      "sha256": "b16a0a5c420d977721bd4edc5ee3f16f5dbca65b6ccd739e082c12eb1b2633bc",
       "classification": "final-capability-adapter",
       "intent": "Expose the final Android extension host, cold-start readiness, real product tabs/windows/profile APIs and local developer policy without a remote debugger listener.",
       "invariants": [
@@ -535,7 +535,7 @@
       "order": 27,
       "id": "android-context-menu-actions",
       "patch": "patches/gecko/0028-android-context-menu-actions.patch",
-      "sha256": "fceceeaf192404759ae0cb494b99d23a1ff021ccfe1fe5a1042c943f73437549",
+      "sha256": "e98c0a1ad30415b304022c72b5b815e49539d7333f9eb82aacd78177c2136b7f",
       "classification": "final-capability-adapter",
       "intent": "Deliver ordinary and extension context actions against the originating trusted content target.",
       "invariants": [
@@ -622,7 +622,7 @@
       "order": 33,
       "id": "android-password-document-lifecycle",
       "patch": "patches/gecko/0034-android-password-document-lifecycle.patch",
-      "sha256": "1dc53c8b157268ee85a1c94ef6e93f1f7d07a0d36345986ca79eafb8154cb850",
+      "sha256": "c5611929b28ea1f90f45bea819559b1b4a008639ddec050481aa44e324b22990",
       "classification": "final-capability-adapter",
       "intent": "Bind login selection/save authorization to the originating document and acknowledge only committed Keystore/SQLite writes.",
       "invariants": [
@@ -680,7 +680,7 @@
       "order": 36,
       "id": "android-site-permission-lifecycle",
       "patch": "patches/gecko/0037-android-site-permission-lifecycle.patch",
-      "sha256": "2a186e9fefbd1a17e36485ff471e18bd29e05f700856ad43ec68039b36b63ad0",
+      "sha256": "3728c68b21b640fecf145c01c40708fd99269c5501cc82c7743db91bc6603bde",
       "classification": "final-capability-adapter",
       "intent": "Keep Android site permissions, explicit camera/microphone source selection and native media state under request, document and revocation ownership.",
       "invariants": [
@@ -698,7 +698,7 @@
       "order": 37,
       "id": "request-origin-permission-ownership",
       "patch": "patches/gecko/0038-request-origin-permission-ownership.patch",
-      "sha256": "efa5a889ef7d08713ed92258f6f9ef82bd36b91006e5755c3cb34a3f1c26e88a",
+      "sha256": "6d95a85ebed0960ba7a0819ed91daed389311efc2201943d1a99ad1f69dbd2a5",
       "classification": "final-capability-adapter",
       "intent": "Keep Navis site permission grants, native queries and revocation on the exact requesting origin while retaining Permissions Policy.",
       "invariants": [
@@ -727,7 +727,7 @@
       "order": 39,
       "id": "excluded-web-api-graphs",
       "patch": "patches/gecko/0041-excluded-web-api-graphs.patch",
-      "sha256": "52a42c6053f2b8fbcdf8343f370281b0013a7935ed5138bc44177d2f6d3c1eb2",
+      "sha256": "6fce24fc43bce45943448464859fb51565c106513163600b4906d42ec0e65f75",
       "classification": "final-capability-adapter",
       "intent": "Remove browser-mediated device, identity, payment and XR implementation graphs when their configure capabilities are disabled.",
       "invariants": [
@@ -742,7 +742,7 @@
       "order": 40,
       "id": "bundled-certificate-security",
       "patch": "patches/gecko/0042-bundled-certificate-security.patch",
-      "sha256": "301cb1d6348c6f08dfc200adda857a702e79c9b9ef9559b1da773da84abc8128",
+      "sha256": "6ee3b9b5c7d8b14dbbb41735e9625b20956382cb4207bb09dd3fc676561c4c3d",
       "classification": "final-capability-adapter",
       "intent": "Use complete reviewed upstream certificate data and enforce an immutable offline OneCRL baseline before the first TLS verification.",
       "invariants": [
@@ -757,7 +757,7 @@
       "order": 41,
       "id": "context-menu-hover-lifecycle",
       "patch": "patches/gecko/0043-context-menu-hover-lifecycle.patch",
-      "sha256": "91ab42b1b4444f26c97b798658d3b605849a57efd302c37c0741f748ca63b859",
+      "sha256": "563c68a0e0ec218133c3ce57a4a4018ad6077f92b55af95534f1db9449bf7dbd",
       "classification": "final-capability-adapter",
       "intent": "Retain page hover for the entire chrome-owned context-menu lifetime, including pointer movement outside the popup, then restore normal pointer hit testing on closure.",
       "invariants": [
@@ -772,7 +772,7 @@
       "order": 42,
       "id": "local-pdf-and-printing",
       "patch": "patches/gecko/0044-local-pdf-and-printing.patch",
-      "sha256": "e7f07b4a3b6127fe9c56d71c1b60d5a5dc7ec49999b0661b589289e852384616",
+      "sha256": "ed8a0de74b4c224bf4e023d607fc6d1e77744ff660fab8b32b869bcd18447959",
       "classification": "final-capability-adapter",
       "intent": "Restore the pinned local PDF viewer and engine printing behind Navis-owned document hosts.",
       "invariants": [
@@ -787,7 +787,7 @@
       "order": 43,
       "id": "gtk-native-window-controls",
       "patch": "patches/gecko/0045-gtk-window-controls.patch",
-      "sha256": "69eda5b404ed0771e251ed8eee22142e0c913683a4122a42ec24a459bd042fc4",
+      "sha256": "ebb91aab9e4ce49698e0c879a2b1d65d02d18dbb87283e34408dac1e87432983",
       "classification": "final-capability-adapter",
       "intent": "Render Linux Desktop Embedder chrome window controls through native GTK titlebuttons and desktop-provided theme artwork.",
       "invariants": [

@@ -445,9 +445,10 @@ index 8a8888542166bdee6bde1ed9d8bfd11cd544006b..c5c32853eed8b9feacdec96de137d496
     content/global/buildconfig.css
     content/global/colorpicker.html
 diff --git a/toolkit/modules/AppConstants.sys.mjs b/toolkit/modules/AppConstants.sys.mjs
+index 032177043711727c236f0eface39ad19f95e694f..a5edd42d020862e166651853fdbc5f806f926ce6 100644
 --- a/toolkit/modules/AppConstants.sys.mjs
 +++ b/toolkit/modules/AppConstants.sys.mjs
-@@ -153,6 +153,13 @@
+@@ -153,6 +153,13 @@ export var AppConstants = Object.freeze({
  #else
    false,
  #endif
@@ -462,7 +463,7 @@ diff --git a/toolkit/modules/AppConstants.sys.mjs b/toolkit/modules/AppConstants
  
    ASAN: @MOZ_ASAN_BOOL@,
 diff --git a/toolkit/mozapps/downloads/HelperAppDlg.sys.mjs b/toolkit/mozapps/downloads/HelperAppDlg.sys.mjs
-index 2a7ba8701c33113aadff5ce0f809c2ffdd283636..149e8461a539970535deb66cd067b6f5bc6cdd0c 100644
+index 22f0e34439d6048b3c0f4504aa307b91eef63839..9f315cd483058e37afb0097c8e497622b4c64233 100644
 --- a/toolkit/mozapps/downloads/HelperAppDlg.sys.mjs
 +++ b/toolkit/mozapps/downloads/HelperAppDlg.sys.mjs
 @@ -12,12 +12,14 @@ ChromeUtils.defineESModuleGetters(lazy, {
@@ -486,7 +487,7 @@ index 2a7ba8701c33113aadff5ce0f809c2ffdd283636..149e8461a539970535deb66cd067b6f5
  XPCOMUtils.defineLazyServiceGetter(
    lazy,
    "gMIMEService",
-@@ -580,7 +582,9 @@ export class nsUnknownContentTypeDialog {
+@@ -615,7 +617,9 @@ export class nsUnknownContentTypeDialog {
          !this.isExemptExecutableExtension) ||
        // Do not offer to remember text/plain mimetype choices if the file
        // isn't actually a 'plain' text file.

@@ -1,6 +1,6 @@
 {
   "remote": "https://github.com/mozilla-firefox/firefox.git",
-  "tag": "FIREFOX_153_6_0esr_RELEASE",
-  "build_tag": "FIREFOX_153_6_0esr_BUILD2",
-  "commit": "a34c4160e3f75ab9918fbe4669ff7ae56f1977c8"
+  "tag": "FIREFOX_153_7_0esr_RELEASE",
+  "build_tag": "FIREFOX_153_7_0esr_BUILD1",
+  "commit": "9aecd40e03ebf6e866e32a0a3001488ed751228d"
 }

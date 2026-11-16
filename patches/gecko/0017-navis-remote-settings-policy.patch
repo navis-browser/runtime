@@ -913,9 +913,10 @@ index 731eb18e9a9da3f2f33b23134156e2ecbd2c57d1..007526a693af4cc1feaae62f539c4954
  skip-if = [
    "os == 'android'", # Bug 2042499
 diff --git a/toolkit/modules/AppConstants.sys.mjs b/toolkit/modules/AppConstants.sys.mjs
+index a5edd42d020862e166651853fdbc5f806f926ce6..48ba5e055e7f39e6cea6a7b16798703cd46395ab 100644
 --- a/toolkit/modules/AppConstants.sys.mjs
 +++ b/toolkit/modules/AppConstants.sys.mjs
-@@ -147,6 +147,27 @@
+@@ -147,6 +147,27 @@ export var AppConstants = Object.freeze({
    false,
  #endif
  
@@ -943,7 +944,7 @@ diff --git a/toolkit/modules/AppConstants.sys.mjs b/toolkit/modules/AppConstants
    ENABLE_TESTS:
  #ifdef ENABLE_TESTS
    true,
-@@ -160,6 +181,7 @@
+@@ -160,6 +181,7 @@ export var AppConstants = Object.freeze({
  #else
    false,
  #endif
@@ -965,9 +966,10 @@ index 4afc36d4b3e7ba543e2fe27237dde94110cb6ff9..d8784faf50935ef319ea155f48fe1595
  ):
      DEFINES[var] = CONFIG[var] or ""
 diff --git a/toolkit/moz.configure b/toolkit/moz.configure
+index eca1443a750c779855a65e780ecfda7c02f38757..793c2a9d6ecbc3148efa81abed7eb73b3dd93346 100644
 --- a/toolkit/moz.configure
 +++ b/toolkit/moz.configure
-@@ -53,6 +53,143 @@
+@@ -53,6 +53,143 @@ set_config("MOZ_DESKTOP_EMBEDDER", True, when="--enable-desktop-embedder")
  set_define("MOZ_DESKTOP_EMBEDDER", True, when="--enable-desktop-embedder")
  imply_option(
      "MOZ_DESKTOP_EMBEDDER_HISTORY", True, when="--enable-desktop-embedder"

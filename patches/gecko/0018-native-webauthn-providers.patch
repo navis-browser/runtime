@@ -141,10 +141,10 @@ index 872de75c67b0d9a6fca75134369786327dcb43f2..a0574dafcea5fe20136ef83eaf5214ea
  
  namespace mozilla {
 diff --git a/dom/webauthn/WebAuthnRelatedOriginFetcher.sys.mjs b/dom/webauthn/WebAuthnRelatedOriginFetcher.sys.mjs
-index 1bafa6e8eb4053d0278f7f12ef172fbbaad3eab6..734b840238e3345b9bd8e1d26a902784b4c7dd23 100644
+index cc58a7cac7dd33e164de8343435ed760ff8ce7c2..421c47140d1432e286c88ed92df596d315243fb2 100644
 --- a/dom/webauthn/WebAuthnRelatedOriginFetcher.sys.mjs
 +++ b/dom/webauthn/WebAuthnRelatedOriginFetcher.sys.mjs
-@@ -217,6 +217,49 @@ export class WebAuthnRelatedOriginFetcher {
+@@ -220,6 +220,49 @@ export class WebAuthnRelatedOriginFetcher {
    }
  
    _showDesktopPrompt(aManager, aRpId, aIsCreate) {

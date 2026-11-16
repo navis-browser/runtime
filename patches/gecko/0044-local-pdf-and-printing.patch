@@ -1,8 +1,8 @@
 diff --git a/dom/ipc/moz.build b/dom/ipc/moz.build
-index 0e49f0b98ff3f0dd2de39a7bf1e97036d6bd0f81..5cda15baba2f43ca809dfb252646ad132f5ed84f 100644
+index a5d5a7a1dcaa7f9a436b44e52013d3a3f76e4a93..3f892bc0bc7df7650cc49b9962836aa0f738db34 100644
 --- a/dom/ipc/moz.build
 +++ b/dom/ipc/moz.build
-@@ -200,7 +200,7 @@ IPDL_SOURCES += [
+@@ -202,7 +202,7 @@ IPDL_SOURCES += [
      "WindowGlobalTypes.ipdlh",
  ]
  
@@ -215,9 +215,10 @@ index db7014612f3b203b0b176dde76595563543f472b..ccf99d7636b42c68bf48fe78a90a8ec0
      private void onNativeWindowReady() {
        mOwner.onNativeWindowReady();
 diff --git a/mobile/shared/chrome/navis/host.js b/mobile/shared/chrome/navis/host.js
+index e30b42f1afcf48aab9cd915cf015ac90055d62a1..5c24a47d7738108714631dd3c3052c3d13ea85db 100644
 --- a/mobile/shared/chrome/navis/host.js
 +++ b/mobile/shared/chrome/navis/host.js
-@@ -75,6 +75,7 @@
+@@ -75,6 +75,7 @@ const PRODUCT_QUERIES = new Set([
    "session:capture-closed",
    "session:restore-result",
    "login:authorize-save",
@@ -225,7 +226,7 @@ diff --git a/mobile/shared/chrome/navis/host.js b/mobile/shared/chrome/navis/hos
  ]);
  
  const MAX_SESSION_STATE_CHARS = 1024 * 1024;
-@@ -82,6 +83,7 @@
+@@ -82,6 +83,7 @@ const MAX_SESSION_HISTORY_ENTRIES = 512;
  const NEW_WINDOW_TIMEOUT_MS = 10_000;
  
  let browser;
@@ -233,17 +234,17 @@ diff --git a/mobile/shared/chrome/navis/host.js b/mobile/shared/chrome/navis/hos
  let dispatcher;
  let contentCrashPending;
  let fullscreenRequest;
-@@ -182,6 +184,9 @@
-               typeof data?.payload !== "string" ||
+@@ -183,6 +185,9 @@ const commandListener = {
                data.payload.length > (data.operation === "product:initialize" ? 512 * 1024 : 65536)) {
              throw new TypeError("Unknown or invalid Navis product query");
-+          }
+           }
 +          if (documents?.handles(data.operation)) {
 +            return documents.query(data.operation, JSON.parse(data.payload));
-           }
++          }
            if (data.operation === "product:initialize") {
              const { ensureNavisAndroidLocales } = ChromeUtils.importESModule(
-@@ -623,6 +628,9 @@
+               "resource://gre/modules/NavisAndroidLocales.sys.mjs"
+@@ -624,6 +629,9 @@ const browserDOMWindow = {
    },
  
    createContentWindow(uri, openWindowInfo, where) {
@@ -253,7 +254,7 @@ diff --git a/mobile/shared/chrome/navis/host.js b/mobile/shared/chrome/navis/hos
      const promise = requestNewSession(uri, openWindowInfo, null);
      const isNewTab = [
        Ci.nsIBrowserDOMWindow.OPEN_NEWTAB,
-@@ -642,9 +650,7 @@
+@@ -643,9 +651,7 @@ const browserDOMWindow = {
  
    createContentWindowInFrame(uri, params, where, _flags, name) {
      if (where === Ci.nsIBrowserDOMWindow.OPEN_PRINT_BROWSER) {
@@ -264,12 +265,10 @@ diff --git a/mobile/shared/chrome/navis/host.js b/mobile/shared/chrome/navis/hos
      }
      const targetBrowser = waitSynchronously(
        "createContentWindowInFrame",
-@@ -654,6 +660,16 @@
-       Components.returnCode = Cr.NS_ERROR_ABORT;
-     }
+@@ -657,6 +663,16 @@ const browserDOMWindow = {
      return targetBrowser;
-+  },
-+
+   },
+ 
 +  createPrintClone(openWindowInfo) {
 +    try { return documents.clone(openWindowInfo); }
 +    catch (error) {
@@ -278,10 +277,12 @@ diff --git a/mobile/shared/chrome/navis/host.js b/mobile/shared/chrome/navis/hos
 +      console.error("Navis print request failed", error);
 +      return null;
 +    }
-   },
- 
++  },
++
    async openURIAsync(
-@@ -1223,6 +1239,9 @@
+     uri,
+     openWindowInfo,
+@@ -1224,6 +1240,9 @@ function startup() {
    });
    Services.obs.notifyObservers(window, "navis-android-window-created");
    document.documentElement.appendChild(responsiveTarget?.container || browser);
@@ -291,7 +292,7 @@ diff --git a/mobile/shared/chrome/navis/host.js b/mobile/shared/chrome/navis/hos
    browser.preserveLayers(true);
    browser.docShellIsActive = true;
  
-@@ -1258,6 +1277,8 @@
+@@ -1259,6 +1278,8 @@ function shutdown() {
      return;
    }
    shuttingDown = true;
@@ -331,9 +332,10 @@ index 6dba76b1a0cb77448269b318dd13be89c882e548..ab2232472ad397d64a8720759e1ba130
  const chromeReady = new WeakSet();
  let completion;
 diff --git a/mobile/shared/modules/navis/moz.build b/mobile/shared/modules/navis/moz.build
+index bc6a1c77d37a31429930c29e0d5579eadfb99536..609574003f39e67e346858d8a0faa80dd75d019b 100644
 --- a/mobile/shared/modules/navis/moz.build
 +++ b/mobile/shared/modules/navis/moz.build
-@@ -9,8 +9,11 @@
+@@ -9,8 +9,11 @@ if CONFIG["MOZ_NAVIS_ANDROID_RUNTIME"]:
          "/desktop-embedder/modules/CertificateSecurity.sys.mjs",
          "/desktop-embedder/modules/CertificateSecurityData.sys.mjs",
          "/desktop-embedder/modules/DesktopAddressInput.sys.mjs",
@@ -574,9 +576,10 @@ index c3e6c6e153500567f2c966a945ba17021790e17b..64866d331d8d9a3e09f9e89d765a07dc
        this.stack.insertBefore(browser, this.paginator);
  
 diff --git a/toolkit/modules/ActorManagerParent.sys.mjs b/toolkit/modules/ActorManagerParent.sys.mjs
+index 27ded90712dd18049dd5cace8a91538325ae28a9..df3de1a884bd826e5a11d04111b7dfbf5b3a4691 100644
 --- a/toolkit/modules/ActorManagerParent.sys.mjs
 +++ b/toolkit/modules/ActorManagerParent.sys.mjs
-@@ -851,8 +851,6 @@
+@@ -851,8 +851,6 @@ if (AppConstants.MOZ_DESKTOP_EMBEDDER) {
      "PictureInPicture",
      "PictureInPictureLauncher",
      "PictureInPictureToggle",

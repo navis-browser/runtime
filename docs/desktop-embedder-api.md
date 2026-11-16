@@ -1,6 +1,6 @@
 # Desktop embedder API
 
-Source API version: 2; native ABI remains out of scope Version scope: Firefox ESR 153.6.0 Module: `resource://gre/modules/DesktopEngine.sys.mjs`
+Source API version: 2; native ABI remains out of scope Version scope: Firefox ESR 153.7.0 Module: `resource://gre/modules/DesktopEngine.sys.mjs`
 
 The source API is privileged JavaScript compiled with a pinned Gecko source dependency. It is not a stable native ABI or a promise of source compatibility with another ESR.
 

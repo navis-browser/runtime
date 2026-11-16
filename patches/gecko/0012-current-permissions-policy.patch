@@ -1,5 +1,5 @@
 diff --git a/dom/base/Document.cpp b/dom/base/Document.cpp
-index 9f7e47bb9836a2170c487ed2274d0d3dcc30aa9b..da9e65d81ebedb2ad23b92fb00b6546c62d85728 100644
+index d13fb0ae5bbc7ac5701c5531398494e1ba867923..08db7efb90651bc3ea6dbbf16ca4af4cf81a8592 100644
 --- a/dom/base/Document.cpp
 +++ b/dom/base/Document.cpp
 @@ -4010,9 +4010,11 @@ nsresult Document::InitTLSCertificateBinding(nsIChannel* aChannel) {
@@ -93,20 +93,21 @@ index becc79a4361fb8466552b6bbd1c6ad1e4ec83bf0..90a222cd611e06737053ac5a841ce5d9
    bc.forget(aBrowsingContext);
    return NS_OK;
 diff --git a/dom/bindings/Bindings.conf b/dom/bindings/Bindings.conf
+index 9d1ba3fb9151f9b405748ea6bdc0f85631806d43..6bee56309645b9ef26dab74f41f28c3703c85e97 100644
 --- a/dom/bindings/Bindings.conf
 +++ b/dom/bindings/Bindings.conf
-@@ -625,6 +625,11 @@
- 
- 'PerformanceResourceTiming' : {
+@@ -627,6 +627,11 @@ DOMInterfaces = {
      'concrete': True,
-+},
-+
+ },
+ 
 +'PermissionsPolicy': {
 +    'nativeType': 'mozilla::dom::FeaturePolicy',
 +    'headerFile': 'mozilla/dom/FeaturePolicy.h',
- },
- 
++},
++
  'TaskController' : {
+     'nativeType' : 'mozilla::dom::WebTaskController',
+     'headerFile' : 'mozilla/dom/WebTaskController.h'
 diff --git a/dom/html/HTMLIFrameElement.cpp b/dom/html/HTMLIFrameElement.cpp
 index 592c0e2351e0c745624c5ccfa18088ab982f9e85..16264a86940c08ed43c29babf763ea6cbdbf2d32 100644
 --- a/dom/html/HTMLIFrameElement.cpp

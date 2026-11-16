@@ -1,5 +1,5 @@
 diff --git a/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs b/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs
-index 30a562c6237d733ced52e4379ae315afb6a6c4e6..5b4b2d5e5f96a7d8d1074c35096f36921ace2a2e 100644
+index ee754d0420059badff0ec10f75982987894e5850..ae9d52e3395099d1618c026f1e02f11244ce8a21 100644
 --- a/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs
 +++ b/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs
 @@ -85,7 +85,9 @@ const PREF_APPLICATION_BUILTIN_IDS =
@@ -14,9 +14,10 @@ index 30a562c6237d733ced52e4379ae315afb6a6c4e6..5b4b2d5e5f96a7d8d1074c35096f3692
  const DIR_EXTENSIONS = "extensions";
  const DIR_SYSTEM_ADDONS = "features";
 diff --git a/toolkit/mozapps/extensions/moz.build b/toolkit/mozapps/extensions/moz.build
+index 7c6af2b7c489c96c560c9cbd9c9322969ad3ac3f..bf35743b6381b84ef5cbcd2ae9696f69408400e7 100644
 --- a/toolkit/mozapps/extensions/moz.build
 +++ b/toolkit/mozapps/extensions/moz.build
-@@ -46,10 +46,17 @@
+@@ -46,10 +46,17 @@ elif CONFIG["MOZ_BUILD_APP"] == "comm/mail":
          "--builtin-addons=chrome/messenger/builtin-addons",
      ]
  

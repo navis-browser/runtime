@@ -4864,7 +4864,7 @@ index 1575183eb4e327e37f5f7e26e7921e3ed43bc8ba..a88d321c07676643d5d2d8651c6f4f04
  
      this._innerWindowId =
 diff --git a/mobile/shared/components/geckoview/LoginStorageDelegate.sys.mjs b/mobile/shared/components/geckoview/LoginStorageDelegate.sys.mjs
-index f9d5d232ff0e0220b77a3ef11100edcbb04d35b0..eb76dc789232f463abb9734f9b0cac6524c3d8b5 100644
+index f9d5d232ff0e0220b77a3ef11100edcbb04d35b0..c99e2e55c35035945479914fc62ecca8ce3d6c04 100644
 --- a/mobile/shared/components/geckoview/LoginStorageDelegate.sys.mjs
 +++ b/mobile/shared/components/geckoview/LoginStorageDelegate.sys.mjs
 @@ -7,9 +7,11 @@ import { GeckoViewUtils } from "resource://gre/modules/GeckoViewUtils.sys.mjs";
@@ -8463,9 +8463,10 @@ index 0000000000000000000000000000000000000000..7dc222c1978f9413e51a7725271f5fe4
 +  ),
 +});
 diff --git a/mobile/shared/modules/navis/moz.build b/mobile/shared/modules/navis/moz.build
+index 2f696083569e34b046b59ceb92170980df2b6dcf..f849a9d00655e66c8028dedd25d66fc5f4d24c4a 100644
 --- a/mobile/shared/modules/navis/moz.build
 +++ b/mobile/shared/modules/navis/moz.build
-@@ -6,6 +6,8 @@
+@@ -6,6 +6,8 @@ if CONFIG["MOZ_NAVIS_ANDROID_RUNTIME"]:
      EXTRA_JS_MODULES += [
          "/desktop-embedder/components/DesktopFaviconChild.sys.mjs",
          "/desktop-embedder/components/DesktopFaviconParent.sys.mjs",
@@ -8556,7 +8557,7 @@ index c000b1276ac1bd2465a59931a22b888ea9a591a4..cb0309bb1fbee2ceda7db8dbe1aedbfe
        if (this.keysetsMap.has(window)) {
          this.keysetsMap.get(window).remove();
 diff --git a/toolkit/components/extensions/child/ext-storage.js b/toolkit/components/extensions/child/ext-storage.js
-index 5a9fb629576df27f40befee1038068060ecbcaa1..c4a76f80423a16fd88ac71ba520dafee6e41e160 100644
+index 5a9fb629576df27f40befee1038068060ecbcaa1..ab17dbd95718846631ebc933f03cd547601ee2d5 100644
 --- a/toolkit/components/extensions/child/ext-storage.js
 +++ b/toolkit/components/extensions/child/ext-storage.js
 @@ -10,6 +10,13 @@ ChromeUtils.defineESModuleGetters(this, {

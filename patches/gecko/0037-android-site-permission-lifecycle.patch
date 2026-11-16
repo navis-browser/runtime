@@ -154,9 +154,10 @@ index 294db7c113aa9bc43302d3fdee390e92686ea2b5..7b55352fc688297a8916da6f98ab1a15
  
  const { debug, warn } = GeckoViewUtils.initLogging("GeckoViewPermissionParent");
 diff --git a/mobile/shared/chrome/navis/host.js b/mobile/shared/chrome/navis/host.js
+index f5725781afefb1910af81d86c2ef53b6965322c2..5e20060e389a0f20afa77a69a6c9b4189771c9fd 100644
 --- a/mobile/shared/chrome/navis/host.js
 +++ b/mobile/shared/chrome/navis/host.js
-@@ -66,7 +66,7 @@
+@@ -66,7 +66,7 @@ const COMMANDS = [
  ];
  
  const PRODUCT_QUERIES = new Set([
@@ -165,7 +166,7 @@ diff --git a/mobile/shared/chrome/navis/host.js b/mobile/shared/chrome/navis/hos
    "links:set", "links:copy", "prefs:flush", "session:can-close", "support:get",
    "processes:get", "processes:end", "credits:get", "appearance:set",
    "search:get", "search:default", "search:upsert", "search:remove", "search:move",
-@@ -88,6 +88,7 @@
+@@ -88,6 +88,7 @@ let fullscreenRequest;
  let fullscreenActive = false;
  let shuttingDown = false;
  let targetBridge;
@@ -173,7 +174,7 @@ diff --git a/mobile/shared/chrome/navis/host.js b/mobile/shared/chrome/navis/hos
  let targetDispatcher;
  let devToolsHost;
  let responsiveTarget;
-@@ -1203,6 +1204,13 @@
+@@ -1204,6 +1205,13 @@ function startup() {
      },
    };
    window.navisAndroidTarget = targetBridge;
@@ -187,7 +188,7 @@ diff --git a/mobile/shared/chrome/navis/host.js b/mobile/shared/chrome/navis/hos
    window.browser = browser;
    window.browserDOMWindow = browserDOMWindow;
    NavisAndroidCommandRegistry.registerHost(window, {
-@@ -1268,6 +1276,8 @@
+@@ -1269,6 +1277,8 @@ function shutdown() {
    NavisAndroidCommandRegistry.unregisterHost(window);
    window.tab?.close();
    targetBridge?.cancelAll();
@@ -425,9 +426,10 @@ index 4ee668df63601b95cbf4de5e0e8050302c5c3864..e079df30b758e3e0ba8e8dc3cdff0f51
      sitePermission: payload => request("NavisAndroid:SitePermission", payload),
      mediaPermission: payload => request("NavisAndroid:MediaPermission", payload),
 diff --git a/mobile/shared/modules/navis/moz.build b/mobile/shared/modules/navis/moz.build
+index f849a9d00655e66c8028dedd25d66fc5f4d24c4a..5d10c901c31a65f79034fbb2efa9151ef4e18b01 100644
 --- a/mobile/shared/modules/navis/moz.build
 +++ b/mobile/shared/modules/navis/moz.build
-@@ -9,10 +9,13 @@
+@@ -9,10 +9,13 @@ if CONFIG["MOZ_NAVIS_ANDROID_RUNTIME"]:
          "/desktop-embedder/modules/CertificateSecurity.sys.mjs",
          "/desktop-embedder/modules/CertificateSecurityData.sys.mjs",
          "/desktop-embedder/modules/DesktopAddressInput.sys.mjs",

@@ -1,5 +1,5 @@
 diff --git a/docshell/base/nsDocShell.cpp b/docshell/base/nsDocShell.cpp
-index 4f6e936420e6348a9a9d5c7c525335d97517016e..72ff706161d57097b9911e2ca380d46e64fdb031 100644
+index 1c13bd2febfd94f20b96e7383bba8f86a71197ec..8012467364c97a41023d2a8842a133ab0e65144c 100644
 --- a/docshell/base/nsDocShell.cpp
 +++ b/docshell/base/nsDocShell.cpp
 @@ -51,6 +51,7 @@
@@ -11,9 +11,10 @@ index 4f6e936420e6348a9a9d5c7c525335d97517016e..72ff706161d57097b9911e2ca380d46e
  #include "mozilla/dom/AutoEntryScript.h"
  #include "mozilla/dom/ChildProcessChannelListener.h"
 diff --git a/dom/chrome-webidl/moz.build b/dom/chrome-webidl/moz.build
+index 2d2e616e64655fd4080d7e9c73f28b587a7ae458..ac46c3129d42ce36024a90192f6668ea5e3fc914 100644
 --- a/dom/chrome-webidl/moz.build
 +++ b/dom/chrome-webidl/moz.build
-@@ -46,7 +46,6 @@
+@@ -46,7 +46,6 @@ PREPROCESSED_WEBIDL_FILES = [
  WEBIDL_FILES = [
      "BrowserSessionStore.webidl",
      "BrowsingContext.webidl",
@@ -21,7 +22,7 @@ diff --git a/dom/chrome-webidl/moz.build b/dom/chrome-webidl/moz.build
      "ChildSHistory.webidl",
      "ChromeNodeList.webidl",
      "ClonedErrorHolder.webidl",
-@@ -115,6 +114,8 @@
+@@ -115,6 +114,8 @@ WEBIDL_FILES = [
      "XULTreeElement.webidl",
  ]
  
@@ -31,6 +32,7 @@ diff --git a/dom/chrome-webidl/moz.build b/dom/chrome-webidl/moz.build
      WEBIDL_FILES += [
          "DominatorTree.webidl",
 diff --git a/dom/serviceworkers/ServiceWorkerOp.cpp b/dom/serviceworkers/ServiceWorkerOp.cpp
+index 93e3daa90f1e634732ce94f9b35eab64e48f0782..120557183fbd606fc926b31cc26bf3e244957ddb 100644
 --- a/dom/serviceworkers/ServiceWorkerOp.cpp
 +++ b/dom/serviceworkers/ServiceWorkerOp.cpp
 @@ -48,7 +48,7 @@
@@ -42,25 +44,27 @@ diff --git a/dom/serviceworkers/ServiceWorkerOp.cpp b/dom/serviceworkers/Service
  #include "mozilla/ipc/IPCStreamUtils.h"
  #include "nsCOMPtr.h"
  #include "nsContentUtils.h"
-@@ -2022,11 +2022,11 @@
+@@ -2022,12 +2022,12 @@ class ExtensionAPIEventOp final : public ServiceWorkerOp {
      MOZ_ASSERT(aWorkerPrivate->ExtensionAPIAllowed());
      MOZ_ASSERT(!mPromiseHolder.IsEmpty());
  
-+    ServiceWorkerExtensionAPIEventOpResult result;
-+    result.extensionAPIEventListenerWasAdded() = false;
-+
-     ServiceWorkerExtensionAPIEventOpArgs& args =
-         mArgs.get_ServiceWorkerExtensionAPIEventOpArgs();
+-    ServiceWorkerExtensionAPIEventOpArgs& args =
+-        mArgs.get_ServiceWorkerExtensionAPIEventOpArgs();
 -
--    ServiceWorkerExtensionAPIEventOpResult result;
--    result.extensionAPIEventListenerWasAdded() = false;
+     ServiceWorkerExtensionAPIEventOpResult result;
+     result.extensionAPIEventListenerWasAdded() = false;
  
++    ServiceWorkerExtensionAPIEventOpArgs& args =
++        mArgs.get_ServiceWorkerExtensionAPIEventOpArgs();
++
      if (aWorkerPrivate->WorkerScriptExecutedSuccessfully()) {
        GlobalObject globalObj(aCx, aWorkerPrivate->GlobalScope()->GetWrapper());
+       RefPtr<ServiceWorkerGlobalScope> scope;
 diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
+index ff1b56a88585e9c83525c028b3272cbb18e2e32f..ede3edb2637358ab411af1420e12ee7b6d0198d5 100644
 --- a/dom/webidl/moz.build
 +++ b/dom/webidl/moz.build
-@@ -420,6 +420,7 @@
+@@ -420,6 +420,7 @@ GENERATED_WEBIDL_FILES = [
  
  PREPROCESSED_WEBIDL_FILES = [
      "Node.webidl",
@@ -68,7 +72,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "Window.webidl",
  ]
  
-@@ -924,8 +925,6 @@
+@@ -924,8 +925,6 @@ WEBIDL_FILES = [
      "SerialPort.webidl",
      "ServiceWorker.webidl",
      "ServiceWorkerContainer.webidl",
@@ -77,7 +81,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "ShadowRoot.webidl",
      "SharedWorker.webidl",
      "SharedWorkerGlobalScope.webidl",
-@@ -938,8 +937,6 @@
+@@ -938,8 +937,6 @@ WEBIDL_FILES = [
      "Storage.webidl",
      "StorageEvent.webidl",
      "StorageManager.webidl",
@@ -86,7 +90,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "StructuredCloneTester.webidl",
      "StylePropertyMap.webidl",
      "StylePropertyMapReadOnly.webidl",
-@@ -1213,7 +1210,7 @@
+@@ -1213,7 +1210,7 @@ WEBIDL_FILES += [
      "ExtensionBrowserSettingsColorManagement.webidl",
      "ExtensionDns.webidl",
      "ExtensionEventManager.webidl",
@@ -170,9 +174,10 @@ index c22191f74af78315de80d11d4d1ca9fcbe5a7ded..304e9e14642a7803367e4b0e9902e48d
          {
              'cid': '{8a9a1406-d700-4221-8615-1d84b0d213fb}',
 diff --git a/toolkit/components/extensions/moz.build b/toolkit/components/extensions/moz.build
+index 5afb1e1e59acded32213c3ad2ab72241e804bc89..324d14c1afd22d217814c293c0b47cb5aae0f5ac 100644
 --- a/toolkit/components/extensions/moz.build
 +++ b/toolkit/components/extensions/moz.build
-@@ -33,8 +33,6 @@
+@@ -33,8 +33,6 @@ EXTRA_JS_MODULES += [
      "ExtensionShortcuts.sys.mjs",
      "ExtensionStorage.sys.mjs",
      "ExtensionStorageIDB.sys.mjs",
@@ -181,7 +186,7 @@ diff --git a/toolkit/components/extensions/moz.build b/toolkit/components/extens
      "ExtensionTaskScheduler.sys.mjs",
      "ExtensionTelemetry.sys.mjs",
      "ExtensionUserScripts.sys.mjs",
-@@ -44,8 +42,6 @@
+@@ -44,8 +42,6 @@ EXTRA_JS_MODULES += [
      "FindContent.sys.mjs",
      "MatchURLFilters.sys.mjs",
      "MessageManagerProxy.sys.mjs",
@@ -190,11 +195,10 @@ diff --git a/toolkit/components/extensions/moz.build b/toolkit/components/extens
      "ProxyChannelFilter.sys.mjs",
      "Schemas.sys.mjs",
      "WebNavigation.sys.mjs",
-@@ -53,6 +49,14 @@
-     "WPTEventsChild.sys.mjs",
+@@ -54,6 +50,14 @@ EXTRA_JS_MODULES += [
      "WPTEventsParent.sys.mjs",
  ]
-+
+ 
 +if not CONFIG["MOZ_DESKTOP_EMBEDDER"]:
 +    EXTRA_JS_MODULES += [
 +        "ExtensionStorageSync.sys.mjs",
@@ -202,36 +206,39 @@ diff --git a/toolkit/components/extensions/moz.build b/toolkit/components/extens
 +        "NativeManifests.sys.mjs",
 +        "NativeMessaging.sys.mjs",
 +    ]
- 
++
  EXTRA_COMPONENTS += [
      "extensions-toolkit.manifest",
-@@ -70,8 +74,12 @@
+ ]
+@@ -70,9 +74,13 @@ DIRS += [
      "schemas",
      "storage",
      "webidl-api",
 -    "webrequest",
  ]
-+
+ 
 +# Necko's channel-redirection protocols retain the PStreamFilter endpoint and
 +# StreamFilterParent attachment substrate even when no browser extension API
 +# can create one. The directory gates its JS-facing implementation separately.
 +DIRS += ["webrequest"]
- 
++
  IPDL_SOURCES += [
      "PExtensions.ipdl",
-@@ -81,8 +89,10 @@
+ ]
+@@ -81,9 +89,11 @@ XPIDL_SOURCES += [
      "extIWebNavigation.idl",
      "mozIExtensionAPIRequestHandling.idl",
      "mozIExtensionProcessScript.idl",
 -    "nsINativeMessagingPortal.idl",
  ]
-+
+ 
 +if not CONFIG["MOZ_DESKTOP_EMBEDDER"]:
 +    XPIDL_SOURCES += ["nsINativeMessagingPortal.idl"]
- 
++
  XPIDL_MODULE = "webextensions"
  
-@@ -108,7 +118,11 @@
+ EXPORTS.mozilla = [
+@@ -108,7 +118,11 @@ UNIFIED_SOURCES += [
      "WebExtensionPolicy.cpp",
  ]
  
@@ -335,9 +342,10 @@ index 1419345e24bc9aa18d029ebf314957e44e08a53d..54e29430c8ffce6ff39f3a5b446bf630
    let info = await NativeManifests.lookupManifest(
      "storage",
 diff --git a/toolkit/modules/ActorManagerParent.sys.mjs b/toolkit/modules/ActorManagerParent.sys.mjs
+index af01a6dfd252085bc476bddb802d3f480c49cd77..b2fb38d17129ea576548e73f3a5f58c65463e237 100644
 --- a/toolkit/modules/ActorManagerParent.sys.mjs
 +++ b/toolkit/modules/ActorManagerParent.sys.mjs
-@@ -865,6 +865,7 @@
+@@ -865,6 +865,7 @@ if (AppConstants.MOZ_DESKTOP_EMBEDDER) {
    delete JSPROCESSACTORS.TranslationsEngine;
  }
  
@@ -346,20 +354,22 @@ diff --git a/toolkit/modules/ActorManagerParent.sys.mjs b/toolkit/modules/ActorM
    _addActors(actors, kind) {
      let register, unregister;
 diff --git a/toolkit/moz.configure b/toolkit/moz.configure
+index 03df44dbc93d7fb65155ebd124274070a7b28627..e2ad6ed2a2a186a54754887963d2e7772bb9ecb4 100644
 --- a/toolkit/moz.configure
 +++ b/toolkit/moz.configure
-@@ -53,6 +53,7 @@
- set_define("MOZ_DESKTOP_EMBEDDER", True, when="--enable-desktop-embedder")
- imply_option(
+@@ -55,6 +55,7 @@ imply_option(
      "MOZ_DESKTOP_EMBEDDER_HISTORY", True, when="--enable-desktop-embedder"
+ 
+ 
 +
- 
- 
  option(
+     env="MOZ_STUB_INSTALLER",
+     help="Produce a stub installer",
 diff --git a/toolkit/mozapps/extensions/AddonManager.sys.mjs b/toolkit/mozapps/extensions/AddonManager.sys.mjs
+index cade3fe79fd31d0d440c2a66526e849c945ffb78..4125355fbf149b976b94c15e76b971c86af86ccf 100644
 --- a/toolkit/mozapps/extensions/AddonManager.sys.mjs
 +++ b/toolkit/mozapps/extensions/AddonManager.sys.mjs
-@@ -651,7 +651,7 @@
+@@ -651,7 +651,7 @@ var AddonManagerInternal = {
          Services.telemetry.msSinceProcessStart()
        );
  
@@ -368,7 +378,7 @@ diff --git a/toolkit/mozapps/extensions/AddonManager.sys.mjs b/toolkit/mozapps/e
        AMRemoteSettings.init();
  
        // clear this for xpcshell test restarts
-@@ -739,21 +739,28 @@
+@@ -739,21 +739,28 @@ var AddonManagerInternal = {
        );
        Services.prefs.addObserver(PREF_MIN_WEBEXT_PLATFORM_VERSION, this);
  
@@ -401,7 +411,7 @@ diff --git a/toolkit/mozapps/extensions/AddonManager.sys.mjs b/toolkit/mozapps/e
        const { XPIExports } = ChromeUtils.importESModule(
          "resource://gre/modules/addons/XPIExports.sys.mjs"
        );
-@@ -1059,7 +1066,10 @@
+@@ -1059,7 +1066,10 @@ var AddonManagerInternal = {
        this,
        AMBrowserExtensionsImport.TOPIC_CANCELLED
      );
@@ -414,9 +424,10 @@ diff --git a/toolkit/mozapps/extensions/AddonManager.sys.mjs b/toolkit/mozapps/e
      Services.obs.removeObserver(this, XPIPROVIDER_BLOCKLIST_ATTENTION_UPDATED);
  
 diff --git a/toolkit/mozapps/extensions/components.conf b/toolkit/mozapps/extensions/components.conf
+index 6d38258ad132fe0cbcd1c3834b0213f9f9517c5b..1915ff321a4579e25189ba4d017dad184ea61571 100644
 --- a/toolkit/mozapps/extensions/components.conf
 +++ b/toolkit/mozapps/extensions/components.conf
-@@ -18,28 +18,34 @@
+@@ -18,28 +18,34 @@ Classes = [
          'esModule': 'resource://gre/modules/amManager.sys.mjs',
          'constructor': 'amManager',
      },
@@ -470,20 +481,21 @@ diff --git a/toolkit/mozapps/extensions/components.conf b/toolkit/mozapps/extens
 +            },
 +        ]
 diff --git a/toolkit/mozapps/extensions/extensions.manifest b/toolkit/mozapps/extensions/extensions.manifest
+index 6829ad9320080e07955cf377235e23011e785e7b..53714bd9a46ebdd3434da2fc9db357a54a2c6dbb 100644
 --- a/toolkit/mozapps/extensions/extensions.manifest
 +++ b/toolkit/mozapps/extensions/extensions.manifest
-@@ -1,7 +1,9 @@
+@@ -1,14 +1,18 @@
 -# Daily `addons` Glean Ping scheduler.
 +#ifndef MOZ_DESKTOP_EMBEDDER
 +# Daily `addons` Glean Ping scheduler and XPI background updater.
  category update-timer amGleanDaily @mozilla.org/addons/glean-daily-ping;1,getService,glean-addons-daily,extensions.gleanPingAddons.daily.interval,86400
  #ifndef MOZ_WIDGET_ANDROID
  category update-timer addonManager @mozilla.org/addons/integration;1,getService,addon-background-update-timer,extensions.update.interval,86400
-+#endif
  #endif
++#endif
  #ifndef MOZ_THUNDERBIRD
  #ifndef MOZ_WIDGET_ANDROID
-@@ -9,6 +11,8 @@
+ category addon-provider-module GMPProvider resource://gre/modules/addons/GMPProvider.sys.mjs
  #ifdef MOZ_LOCAL_ML
  category addon-provider-module ModelHubProvider resource://gre/modules/addons/ModelHubProvider.sys.mjs
  #endif
@@ -512,7 +524,7 @@ index 09bb0adc97170edb414d8da91c61ec2232aa64c6..504e79c4e5b840886969122bfd0c6fb2
      AddonSettings,
      "SCOPES_SIDELOAD",
 diff --git a/toolkit/mozapps/extensions/internal/XPIInstall.sys.mjs b/toolkit/mozapps/extensions/internal/XPIInstall.sys.mjs
-index c63f5ad148100f1eba282898f1cd24d372dfa50a..9d693fdbf17e19a51a2767c5fcc2d3200a850dc4 100644
+index d05c9c803c12d14d33df9aeda0d8985c6b84b44e..4a4453dd0649c87e88aa1c1dd9c18586fba67b28 100644
 --- a/toolkit/mozapps/extensions/internal/XPIInstall.sys.mjs
 +++ b/toolkit/mozapps/extensions/internal/XPIInstall.sys.mjs
 @@ -902,6 +902,12 @@ function getSignedStatus(aRv, aCert, aAddonID) {
@@ -529,7 +541,7 @@ index c63f5ad148100f1eba282898f1cd24d372dfa50a..9d693fdbf17e19a51a2767c5fcc2d320
    // into the omni jar).
    if (
 diff --git a/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs b/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs
-index 74d738e46fe536652d7069a9f4408724c79c4cee..664a7d2368a428a9425b8297d4f1914339a88fc4 100644
+index f448b259154df4966831efa7df1659346a5dab1c..55d05a8473b26a85e960437cb7a6de289ac1ab59 100644
 --- a/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs
 +++ b/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs
 @@ -81,6 +81,8 @@ const PREF_EM_LAST_APP_BUILD_ID = "extensions.lastAppBuildId";
@@ -541,7 +553,7 @@ index 74d738e46fe536652d7069a9f4408724c79c4cee..664a7d2368a428a9425b8297d4f19143
  
  // Specify a list of valid built-in add-ons to load.
  const BUILT_IN_ADDONS_URI = "chrome://browser/content/built_in_addons.json";
-@@ -313,6 +315,19 @@ function getExpectedID(file) {
+@@ -314,6 +316,19 @@ function getExpectedID(file) {
    return null;
  }
  
@@ -561,7 +573,7 @@ index 74d738e46fe536652d7069a9f4408724c79c4cee..664a7d2368a428a9425b8297d4f19143
  /**
   * Evaluates whether an add-on is allowed to run in safe mode.
   *
-@@ -323,7 +338,7 @@ function getExpectedID(file) {
+@@ -324,7 +339,7 @@ function getExpectedID(file) {
   */
  function canRunInSafeMode(aAddon) {
    let location = aAddon.location || null;
@@ -570,7 +582,7 @@ index 74d738e46fe536652d7069a9f4408724c79c4cee..664a7d2368a428a9425b8297d4f19143
      return false;
    }
  
-@@ -1255,6 +1270,38 @@ class DirectoryLocation extends XPIStateLocation {
+@@ -1256,6 +1271,38 @@ class DirectoryLocation extends XPIStateLocation {
    }
  }
  
@@ -609,7 +621,7 @@ index 74d738e46fe536652d7069a9f4408724c79c4cee..664a7d2368a428a9425b8297d4f19143
  /**
   * An object which identifies a directory install location for system add-ons
   * updates.
-@@ -1672,6 +1719,7 @@ var XPIStates = {
+@@ -1673,6 +1720,7 @@ var XPIStates = {
            // will function.
            if (
              !loc.isSystem &&
@@ -617,7 +629,7 @@ index 74d738e46fe536652d7069a9f4408724c79c4cee..664a7d2368a428a9425b8297d4f19143
              !(loc.scope & lazy.AddonSettings.SCOPES_SIDELOAD)
            ) {
              continue;
-@@ -1688,7 +1736,7 @@ var XPIStates = {
+@@ -1689,7 +1737,7 @@ var XPIStates = {
                rootURI: entry.builtin.res_url,
              });
            }
@@ -626,7 +638,7 @@ index 74d738e46fe536652d7069a9f4408724c79c4cee..664a7d2368a428a9425b8297d4f19143
              this.sideLoadedAddons.set(id, xpiState);
            }
          } else {
-@@ -1966,6 +2014,9 @@ class BootstrapScope {
+@@ -1967,6 +2015,9 @@ class BootstrapScope {
    }
  
    get runInSafeMode() {
@@ -636,7 +648,7 @@ index 74d738e46fe536652d7069a9f4408724c79c4cee..664a7d2368a428a9425b8297d4f19143
      return "runInSafeMode" in this.addon
        ? this.addon.runInSafeMode
        : canRunInSafeMode(this.addon);
-@@ -2523,7 +2574,11 @@ export var XPIProvider = {
+@@ -2524,7 +2575,11 @@ export var XPIProvider = {
        } catch (e) {
          return null;
        }
@@ -649,7 +661,7 @@ index 74d738e46fe536652d7069a9f4408724c79c4cee..664a7d2368a428a9425b8297d4f19143
      }
  
      function SystemLoc(aName, aScope, aKey, aPaths) {
-@@ -2780,6 +2835,7 @@ export var XPIProvider = {
+@@ -2781,6 +2836,7 @@ export var XPIProvider = {
          Cu.isInAutomation || Services.env.exists("XPCSHELL_TEST_PROFILE_DIR");
        if (
          AppConstants.platform != "android" &&
@@ -658,9 +670,10 @@ index 74d738e46fe536652d7069a9f4408724c79c4cee..664a7d2368a428a9425b8297d4f19143
        ) {
          // Keep version in sync with toolkit/mozapps/extensions/default-theme/manifest.json
 diff --git a/toolkit/mozapps/extensions/internal/moz.build b/toolkit/mozapps/extensions/internal/moz.build
+index a84aa81f8eb5ecf302c52ecf0faae2b3691bae00..81311573a117f61b09611ed001583e82d73f96c0 100644
 --- a/toolkit/mozapps/extensions/internal/moz.build
 +++ b/toolkit/mozapps/extensions/internal/moz.build
-@@ -9,6 +9,9 @@
+@@ -9,6 +9,9 @@ EXTRA_JS_MODULES.addons += [
      "crypto-utils.sys.mjs",
      "ProductAddonChecker.sys.mjs",
      "siteperms-addon-utils.sys.mjs",
@@ -671,9 +684,10 @@ diff --git a/toolkit/mozapps/extensions/internal/moz.build b/toolkit/mozapps/ext
      "XPIExports.sys.mjs",
      "XPIInstall.sys.mjs",
 diff --git a/toolkit/mozapps/extensions/jar.mn b/toolkit/mozapps/extensions/jar.mn
+index d2bec0bed417b2b8795ba8322441da9699a0cd24..e75f380e401f4e4e01046543886747e19f4f0cf6 100644
 --- a/toolkit/mozapps/extensions/jar.mn
 +++ b/toolkit/mozapps/extensions/jar.mn
-@@ -6,6 +6,7 @@
+@@ -6,6 +6,7 @@ toolkit.jar:
  % content mozapps %content/mozapps/
  #ifndef MOZ_GECKOVIEW
    content/mozapps/extensions/OpenH264-license.txt               (content/OpenH264-license.txt)
@@ -681,15 +695,16 @@ diff --git a/toolkit/mozapps/extensions/jar.mn b/toolkit/mozapps/extensions/jar.
    content/mozapps/extensions/aboutaddons.html                   (content/aboutaddons.html)
    content/mozapps/extensions/aboutaddons.mjs                    (content/aboutaddons.mjs)
    content/mozapps/extensions/aboutaddons-utils.mjs              (content/aboutaddons-utils.mjs)
-@@ -20,3 +21,4 @@
+@@ -20,3 +21,4 @@ toolkit.jar:
    content/mozapps/extensions/default-theme                      (default-theme/*.svg)
    content/mozapps/extensions/default-theme/manifest.json        (default-theme/manifest.json)
  #endif
 +#endif
 diff --git a/toolkit/mozapps/extensions/moz.build b/toolkit/mozapps/extensions/moz.build
+index 2a8d77fbee5ec89e8ac6a798634cc3acc8710384..7c6af2b7c489c96c560c9cbd9c9322969ad3ac3f 100644
 --- a/toolkit/mozapps/extensions/moz.build
 +++ b/toolkit/mozapps/extensions/moz.build
-@@ -26,7 +26,7 @@
+@@ -26,7 +26,7 @@ built_in_addons = "built_in_addons.json"
  GENERATED_FILES += [built_in_addons]
  manifest = GENERATED_FILES[built_in_addons]
  manifest.script = "gen_built_in_addons.py"
@@ -698,7 +713,7 @@ diff --git a/toolkit/mozapps/extensions/moz.build b/toolkit/mozapps/extensions/m
  manifest.force = True
  
  if CONFIG["MOZ_BUILD_APP"] == "browser":
-@@ -38,13 +38,6 @@
+@@ -38,13 +38,6 @@ if CONFIG["MOZ_BUILD_APP"] == "browser":
          "!%s" % built_in_addons,
      ]
  elif CONFIG["MOZ_BUILD_APP"] == "mobile/android":
@@ -712,7 +727,7 @@ diff --git a/toolkit/mozapps/extensions/moz.build b/toolkit/mozapps/extensions/m
      FINAL_TARGET_FILES.chrome.chrome.content += [
          "!%s" % built_in_addons,
      ]
-@@ -53,25 +46,31 @@
+@@ -53,26 +46,32 @@ elif CONFIG["MOZ_BUILD_APP"] == "comm/mail":
          "--builtin-addons=chrome/messenger/builtin-addons",
      ]
  
@@ -739,7 +754,7 @@ diff --git a/toolkit/mozapps/extensions/moz.build b/toolkit/mozapps/extensions/m
 -    "ColorwayThemeMigration.sys.mjs",
 -    "LightweightThemeManager.sys.mjs",
  ]
-+
+ 
 +if (
 +    not CONFIG["MOZ_DESKTOP_EMBEDDER"]
 +):
@@ -750,10 +765,12 @@ diff --git a/toolkit/mozapps/extensions/moz.build b/toolkit/mozapps/extensions/m
 +        "ColorwayThemeMigration.sys.mjs",
 +        "LightweightThemeManager.sys.mjs",
 +    ]
- 
++
  JAR_MANIFESTS += ["jar.mn"]
  
+ EXPORTS.mozilla += [
 diff --git a/toolkit/themes/shared/mozapps.inc.mn b/toolkit/themes/shared/mozapps.inc.mn
+index 5563112e05b132c0f5020f3222064b805cb024cc..9e72a163dbb24b0a38e14769d7184cd287227ff1 100644
 --- a/toolkit/themes/shared/mozapps.inc.mn
 +++ b/toolkit/themes/shared/mozapps.inc.mn
 @@ -8,6 +8,7 @@

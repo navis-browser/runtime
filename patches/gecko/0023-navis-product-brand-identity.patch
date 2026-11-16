@@ -303,9 +303,10 @@ index 8278148b88861be48fa10b39f4cd05f5ceaaf53d..fef6c791026cdf32f9d3398ad3f85832
            const info = { name, vendor, version, buildID: appBuildID };
            return Promise.resolve(info);
 diff --git a/toolkit/modules/AppConstants.sys.mjs b/toolkit/modules/AppConstants.sys.mjs
+index 865931414d405d015f4458da8ad67d5f996a95af..5b23b7d945b59ba20f1a7d55f323cf870f41156f 100644
 --- a/toolkit/modules/AppConstants.sys.mjs
 +++ b/toolkit/modules/AppConstants.sys.mjs
-@@ -140,6 +140,13 @@
+@@ -140,6 +140,13 @@ export var AppConstants = Object.freeze({
  
    MOZ_BITS_DOWNLOAD: @MOZ_BITS_DOWNLOAD_BOOL@,
  
@@ -319,7 +320,7 @@ diff --git a/toolkit/modules/AppConstants.sys.mjs b/toolkit/modules/AppConstants
    MOZ_DESKTOP_EMBEDDER:
  #ifdef MOZ_DESKTOP_EMBEDDER
    true,
-@@ -238,6 +245,8 @@
+@@ -238,6 +245,8 @@ export var AppConstants = Object.freeze({
    MOZ_APP_DISPLAYNAME_DO_NOT_USE: "@MOZ_APP_DISPLAYNAME@",
    MOZ_APP_VERSION: "@MOZ_APP_VERSION@",
    MOZ_APP_VERSION_DISPLAY: "@MOZ_APP_VERSION_DISPLAY@",
@@ -342,13 +343,13 @@ index d8784faf50935ef319ea155f48fe15959cb74efb..2d5d76704707c51b27d7b43ad21c752b
      "MOZ_BING_API_KEY",
      "MOZ_GOOGLE_SAFEBROWSING_API_KEY",
 diff --git a/toolkit/moz.configure b/toolkit/moz.configure
+index 2f6a49fc4dd967f8745ac0d54d384f4f7e9bd547..d53deac84890c556a9446ad290648351b0e55091 100644
 --- a/toolkit/moz.configure
 +++ b/toolkit/moz.configure
-@@ -51,6 +51,59 @@
- )
+@@ -52,6 +52,59 @@ option(
  set_config("MOZ_DESKTOP_EMBEDDER", True, when="--enable-desktop-embedder")
  set_define("MOZ_DESKTOP_EMBEDDER", True, when="--enable-desktop-embedder")
-+
+ 
 +option(
 +    "--with-navis-product-version-file-path",
 +    nargs=1,
@@ -401,6 +402,7 @@ diff --git a/toolkit/moz.configure b/toolkit/moz.configure
 +set_config(
 +    "MOZ_NAVIS_PRODUCT_VERSION_DISPLAY", navis_product_versions.display_version
 +)
- 
++
  option(
      "--enable-desktop-embedder-devtools",
+     help="Build Gecko page developer tools for the desktop embedder",

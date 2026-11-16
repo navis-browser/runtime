@@ -1712,6 +1712,7 @@ index 6d941ccef5e422682c6f7a256215abab22148ff1..29527b0ccb5580c7bb24b010cb0015d8
          FINAL_TARGET_FILES.defaults.pref[arch] += [
 diff --git a/mobile/android/app/navis-prefs.js b/mobile/android/app/navis-prefs.js
 new file mode 100644
+index 0000000000000000000000000000000000000000..2998b724a5f655a1bd400abc083665592f047b6f
 --- /dev/null
 +++ b/mobile/android/app/navis-prefs.js
 @@ -0,0 +1,74 @@
@@ -1789,6 +1790,50 @@ new file mode 100644
 +
 +// Picture-in-picture is outside the current product contract.
 +pref("dom.documentpip.enabled", false, locked);
+diff --git a/mobile/android/geckoview/src/main/java/org/mozilla/gecko/EventDispatcher.java b/mobile/android/geckoview/src/main/java/org/mozilla/gecko/EventDispatcher.java
+index 09afadd4b86695da49b6b56c9dfff1f7e62c31fe..04567300a78fef91246d18e73abb1f65fd82413f 100644
+--- a/mobile/android/geckoview/src/main/java/org/mozilla/gecko/EventDispatcher.java
++++ b/mobile/android/geckoview/src/main/java/org/mozilla/gecko/EventDispatcher.java
+@@ -143,17 +143,21 @@ public final class EventDispatcher extends JNIObject {
+    * <p>Only named EventDispatcher can be shut down manually. A shut down EventDispatcher will not
+    * receive any further messages.
+    */
+-  public void shutdown() {
++  public synchronized void shutdown() {
+     if (mName == null) {
+       throw new RuntimeException("Only named EventDispatcher's can be shut down.");
+     }
+ 
+-    mAttachedToGecko = false;
+-    shutdownNative();
+-    dispose(false);
++    // Native window teardown can detach and dispose this peer before its
++    // UI-thread close callback. An unattached dispatcher has no native handle.
++    if (mAttachedToGecko) {
++      shutdownNative();
++      mAttachedToGecko = false;
++      dispose(false);
++    }
+ 
+     synchronized (sDispatchers) {
+-      sDispatchers.put(mName, null);
++      sDispatchers.remove(mName, this);
+     }
+   }
+ 
+@@ -167,8 +171,10 @@ public final class EventDispatcher extends JNIObject {
+         new Runnable() {
+           @Override
+           public void run() {
+-            if (force || !mAttachedToGecko) {
+-              disposeNative();
++            synchronized (EventDispatcher.this) {
++              if (force || !mAttachedToGecko) {
++                disposeNative();
++              }
+             }
+           }
+         });
 diff --git a/mobile/android/geckoview/src/main/java/org/mozilla/gecko/media/GeckoHlsPlayer.java b/mobile/android/geckoview/src/main/java/org/mozilla/gecko/media/GeckoHlsPlayer.java
 index b2eb6e48a2d3ad0b3a7a782772268883d0d951e7..435f2028f861aabf4dd8a680f96296a3f9b8f8e5 100644
 --- a/mobile/android/geckoview/src/main/java/org/mozilla/gecko/media/GeckoHlsPlayer.java
@@ -6925,10 +6970,11 @@ index 0000000000000000000000000000000000000000..73151b19269722c6703c244aa6485594
 +  }
 +}
 diff --git a/mobile/android/gradle.configure b/mobile/android/gradle.configure
-index d5830a886051bf33a2170b89a8790ba227302172..bfcde6dfa8649d64ea6e556380680b1a8cc7d91a 100644
+index d5830a886051bf33a2170b89a8790ba227302172..fdc4fe529f60779246f943764f062a33c9a0db79 100644
 --- a/mobile/android/gradle.configure
 +++ b/mobile/android/gradle.configure
-@@ -50,8 +50,8 @@ set_config("GRADLE", gradle)
+@@ -46,9 +46,9 @@ def gradle(host, value, build_env):
+ set_config("GRADLE", gradle)
  
  
 -@dependable
@@ -6939,7 +6985,7 @@ index d5830a886051bf33a2170b89a8790ba227302172..bfcde6dfa8649d64ea6e556380680b1a
      def capitalize(s):
          # str.capitalize lower cases trailing letters.
          if s:
-@@ -67,6 +67,9 @@ def gradle_android_build_config(developer_options):
+@@ -67,6 +67,9 @@ def gradle_android_build_config():
          geckoview=namespace(
              variant=variant("debug"),
          ),
@@ -7186,6 +7232,7 @@ index a07320aec144b49270125f01e197d1ce4b708819..00795bd4d9af8e4441e0315723417ef4
  DEFINES["MOZ_APP_VERSION"] = CONFIG["MOZ_APP_VERSION"]
 diff --git a/mobile/shared/chrome/navis/host.js b/mobile/shared/chrome/navis/host.js
 new file mode 100644
+index 0000000000000000000000000000000000000000..ec9bb9e34de45f17ee3f344085590d912499382b
 --- /dev/null
 +++ b/mobile/shared/chrome/navis/host.js
 @@ -0,0 +1,1314 @@
@@ -9191,6 +9238,7 @@ index 0000000000000000000000000000000000000000..4ee668df63601b95cbf4de5e0e805030
 +}
 diff --git a/mobile/shared/modules/navis/moz.build b/mobile/shared/modules/navis/moz.build
 new file mode 100644
+index 0000000000000000000000000000000000000000..2f696083569e34b046b59ceb92170980df2b6dcf
 --- /dev/null
 +++ b/mobile/shared/modules/navis/moz.build
 @@ -0,0 +1,46 @@
@@ -9303,7 +9351,7 @@ index ef5121fc14e33f5afeb5ac1dd2c1e309a059ee9b..c9c93b34b795b9abbb746672cc710dd7
  if CONFIG["MOZ_DEBUG"]:
      gkrust_features += [
 diff --git a/toolkit/library/rust/shared/Cargo.toml b/toolkit/library/rust/shared/Cargo.toml
-index b46d2c07b95b28598e2cc6fe0f16dae54ab4cb04..e4487415226eb05c5552838dc3d86318e63aad61 100644
+index a68a11869a5288667b22ee45d81407097b8b21d6..801583058a895423f1f8601de77f4efe9998c0c4 100644
 --- a/toolkit/library/rust/shared/Cargo.toml
 +++ b/toolkit/library/rust/shared/Cargo.toml
 @@ -153,6 +153,7 @@ application_services = [
@@ -9315,10 +9363,10 @@ index b46d2c07b95b28598e2cc6fe0f16dae54ab4cb04..e4487415226eb05c5552838dc3d86318
  cubeb-remoting = ["cubeb-sys", "audioipc2-client", "audioipc2-server"]
  cubeb_coreaudio_rust = ["cubeb-sys", "cubeb-coreaudio"]
 diff --git a/toolkit/library/rust/shared/lib.rs b/toolkit/library/rust/shared/lib.rs
-index b3f2e245828283201905d33a68a377ed6f91720a..7d6f62855d9c63040d3d137f4dd10b7e0a0fcd84 100644
+index 1d65c031eaa6d8dad4bc8656feed2d988043adb9..9783f5070a876f95064736750f0404624a54c724 100644
 --- a/toolkit/library/rust/shared/lib.rs
 +++ b/toolkit/library/rust/shared/lib.rs
-@@ -120,6 +120,7 @@ extern crate viaduct_necko;
+@@ -119,6 +119,7 @@ extern crate viaduct_necko;
  
  extern crate gecko_logger;
  extern crate gecko_tracing;
@@ -9327,13 +9375,13 @@ index b3f2e245828283201905d33a68a377ed6f91720a..7d6f62855d9c63040d3d137f4dd10b7e
  
  #[cfg(feature = "oxidized_breakpad")]
 diff --git a/toolkit/moz.configure b/toolkit/moz.configure
+index d53deac84890c556a9446ad290648351b0e55091..4269f542d75efba44b030161abe463941d1ca4f6 100644
 --- a/toolkit/moz.configure
 +++ b/toolkit/moz.configure
-@@ -51,6 +51,20 @@
- )
+@@ -52,6 +52,20 @@ option(
  set_config("MOZ_DESKTOP_EMBEDDER", True, when="--enable-desktop-embedder")
  set_define("MOZ_DESKTOP_EMBEDDER", True, when="--enable-desktop-embedder")
-+
+ 
 +option(
 +    "--enable-navis-core",
 +    help="Link the platform-neutral Navis Core state contract into libxul",
@@ -9347,10 +9395,11 @@ diff --git a/toolkit/moz.configure b/toolkit/moz.configure
 +
 +set_config("MOZ_NAVIS_CORE", navis_core)
 +set_define("MOZ_NAVIS_CORE", True, when=navis_core)
- 
++
  option(
      "--with-navis-product-version-file-path",
-@@ -284,6 +298,10 @@
+     nargs=1,
+@@ -284,6 +298,10 @@ option(
  )
  
  
@@ -11612,46 +11661,3 @@ index c14acb461ac351b38185c3fa2a6faa5eb2227399..2fbdd657465a318dac24d228f0a56d62
    friend class mozilla::widget::NPZCSupport;
  };
  
-diff --git a/mobile/android/geckoview/src/main/java/org/mozilla/gecko/EventDispatcher.java b/mobile/android/geckoview/src/main/java/org/mozilla/gecko/EventDispatcher.java
---- a/mobile/android/geckoview/src/main/java/org/mozilla/gecko/EventDispatcher.java
-+++ b/mobile/android/geckoview/src/main/java/org/mozilla/gecko/EventDispatcher.java
-@@ -143,17 +143,21 @@
-    * <p>Only named EventDispatcher can be shut down manually. A shut down EventDispatcher will not
-    * receive any further messages.
-    */
--  public void shutdown() {
-+  public synchronized void shutdown() {
-     if (mName == null) {
-       throw new RuntimeException("Only named EventDispatcher's can be shut down.");
-     }
- 
--    mAttachedToGecko = false;
--    shutdownNative();
--    dispose(false);
-+    // Native window teardown can detach and dispose this peer before its
-+    // UI-thread close callback. An unattached dispatcher has no native handle.
-+    if (mAttachedToGecko) {
-+      shutdownNative();
-+      mAttachedToGecko = false;
-+      dispose(false);
-+    }
- 
-     synchronized (sDispatchers) {
--      sDispatchers.put(mName, null);
-+      sDispatchers.remove(mName, this);
-     }
-   }
- 
-@@ -167,8 +171,10 @@
-         new Runnable() {
-           @Override
-           public void run() {
--            if (force || !mAttachedToGecko) {
--              disposeNative();
-+            synchronized (EventDispatcher.this) {
-+              if (force || !mAttachedToGecko) {
-+                disposeNative();
-+              }
-             }
-           }
-         });

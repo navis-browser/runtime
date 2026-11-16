@@ -22,11 +22,19 @@ index 87b78f8d13a1a118eedb032d8feaf7d371e13844..289253fd44cd9098e568ccb0fb8dc2ca
      nsCOMPtr<nsIGeolocationProvider> geoTestProvider =
          do_GetService(NS_GEOLOCATION_PROVIDER_CONTRACTID);
  
-@@ -863,1 +865,3 @@ nsGeolocationService::NotifyError(uint16_t aErrorCode) {
+@@ -860,6 +862,8 @@ nsGeolocationService::NotifyError(uint16_t aErrorCode) {
+   MOZ_LOG(
+       gGeolocationLog, LogLevel::Debug,
+       ("nsGeolocationService::NotifyError with error code: %u", aErrorCode));
 +  mStarting.reset();
 +
    // nsTArray doesn't have a constructors that takes a different-type TArray.
-@@ -962,2 +966,9 @@ void nsGeolocationService::UpdateAccuracy(bool aForceHigh) {
+   nsTArray<RefPtr<Geolocation>> geolocators;
+   geolocators.AppendElements(mGeolocators);
+@@ -959,6 +963,13 @@ void nsGeolocationService::UpdateAccuracy(bool aForceHigh) {
+     return;
+   }
+ 
 +  // Native-only selection can leave us without a provider. StartDevice()
 +  // reports POSITION_UNAVAILABLE; accuracy updates also run before startup
 +  // and while locators are removed.
@@ -36,6 +44,7 @@ index 87b78f8d13a1a118eedb032d8feaf7d371e13844..289253fd44cd9098e568ccb0fb8dc2ca
 +
    mProvider->SetHighAccuracy(!mHigherAccuracy && highRequired);
    mHigherAccuracy = highRequired;
+ }
 diff --git a/dom/geolocation/MLSFallback.cpp b/dom/geolocation/MLSFallback.cpp
 index 366ece527c9dd4817eff35bb52fd9fa943bdf029..c58f7d108ce255feb3d6df87be3fef9ffb6dc88c 100644
 --- a/dom/geolocation/MLSFallback.cpp
@@ -169,10 +178,10 @@ index 78c1b62439ba443a84a0db67bc3f995105c3392c..0b2749144ce8e24ba04c76ecee2892fd
  
    glean::geolocation::geolocation_service
 diff --git a/modules/libpref/init/StaticPrefList.yaml b/modules/libpref/init/StaticPrefList.yaml
-index ce7b15fbe97bda9f2c39a9fadc22e059cc16f211..86e9038e588dfc5c8c6436c89ec14b66d3079d21 100644
+index 877b600e00e162db04ea065077f6b43d95e42db3..20ed4a0bf780593ebe3c3d5fdffc976ef60323e1 100644
 --- a/modules/libpref/init/StaticPrefList.yaml
 +++ b/modules/libpref/init/StaticPrefList.yaml
-@@ -7061,6 +7061,15 @@
+@@ -7068,6 +7068,15 @@
    value: 6000
    mirror: always
  

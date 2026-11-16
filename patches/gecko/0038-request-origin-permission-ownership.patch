@@ -61,9 +61,10 @@ index 0000000000000000000000000000000000000000..b4d2a5ae39bd7d2348b6ada36dfd4559
 +run().catch(error => ok(false, String(error.stack || error))).finally(() => SimpleTest.finish());
 +</script>
 diff --git a/extensions/permissions/PermissionDelegateHandler.cpp b/extensions/permissions/PermissionDelegateHandler.cpp
+index ccaa471aebb2fb99de723824d0df478f0b29f933..f1ffb52081ceaf4636d63adbd00cf74b36b43111 100644
 --- a/extensions/permissions/PermissionDelegateHandler.cpp
 +++ b/extensions/permissions/PermissionDelegateHandler.cpp
-@@ -23,14 +23,22 @@
+@@ -23,14 +23,22 @@ namespace mozilla {
  typedef PermissionDelegateHandler::PermissionDelegatePolicy DelegatePolicy;
  typedef PermissionDelegateHandler::PermissionDelegateInfo DelegateInfo;
  
@@ -88,7 +89,7 @@ diff --git a/extensions/permissions/PermissionDelegateHandler.cpp b/extensions/p
      {"desktop-notification", nullptr,
       DelegatePolicy::ePersistDeniedCrossOrigin},
      {"persistent-storage", nullptr, DelegatePolicy::ePersistDeniedCrossOrigin},
-@@ -40,8 +48,8 @@
+@@ -40,8 +48,8 @@ static const DelegateInfo sPermissionsMap[] = {
      {"midi-sysex", nullptr, DelegatePolicy::eDelegateUseIframeOrigin},
      {"serial", nullptr, DelegatePolicy::eDelegateUseFeaturePolicy},
      {"storage-access", nullptr, DelegatePolicy::eDelegateUseIframeOrigin},
@@ -99,7 +100,7 @@ diff --git a/extensions/permissions/PermissionDelegateHandler.cpp b/extensions/p
      {"screen", u"display-capture", DelegatePolicy::eDelegateUseFeaturePolicy},
      {"xr", u"xr-spatial-tracking", DelegatePolicy::eDelegateUseFeaturePolicy},
      {"loopback-network", u"loopback-network",
-@@ -169,7 +177,9 @@
+@@ -169,7 +177,9 @@ static bool IsCrossOriginContentToTop(Document* aDocument) {
  
  bool PermissionDelegateHandler::HasFeaturePolicyAllowed(
      const DelegateInfo* info) const {
@@ -110,7 +111,7 @@ diff --git a/extensions/permissions/PermissionDelegateHandler.cpp b/extensions/p
        !info->mFeatureName) {
      return true;
    }
-@@ -222,8 +232,10 @@
+@@ -222,8 +232,10 @@ nsresult PermissionDelegateHandler::GetPermission(const nsACString& aType,
  
    nsresult (NS_STDCALL nsIPermissionManager::*testPermission)(
        nsIPrincipal*, const nsACString&, uint32_t*) =

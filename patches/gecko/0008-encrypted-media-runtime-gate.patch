@@ -1423,9 +1423,10 @@ index d29855cd47cc2aea53c2024c23c8301fd67a92a5..485b13d64892c10ff2556d103d8e7349
  interface mixin NavigatorConcurrentHardware {
    readonly attribute unsigned long long hardwareConcurrency;
 diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
+index 705aa6c77927aaece3905e83bffc6e8ba47d3519..ca22fedd944a14fa1f697e1859b02510e20d2ee5 100644
 --- a/dom/webidl/moz.build
 +++ b/dom/webidl/moz.build
-@@ -419,8 +419,13 @@
+@@ -419,8 +419,13 @@ GENERATED_WEBIDL_FILES = [
  ]
  
  PREPROCESSED_WEBIDL_FILES = [
@@ -1439,7 +1440,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "Window.webidl",
  ]
  
-@@ -708,7 +713,6 @@
+@@ -708,7 +713,6 @@ WEBIDL_FILES = [
      "HTMLLinkElement.webidl",
      "HTMLMapElement.webidl",
      "HTMLMarqueeElement.webidl",
@@ -1447,7 +1448,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "HTMLMenuElement.webidl",
      "HTMLMetaElement.webidl",
      "HTMLMeterElement.webidl",
-@@ -783,7 +787,6 @@
+@@ -783,7 +787,6 @@ WEBIDL_FILES = [
      "LockManager.webidl",
      "LoginStatus.webidl",
      "MathMLElement.webidl",
@@ -1455,7 +1456,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "MediaDebugInfo.webidl",
      "MediaDeviceInfo.webidl",
      "MediaDevices.webidl",
-@@ -840,7 +843,6 @@
+@@ -840,7 +843,6 @@ WEBIDL_FILES = [
      "NavigationPrecommitController.webidl",
      "NavigationPreloadManager.webidl",
      "NavigationTransition.webidl",
@@ -1463,7 +1464,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "NetErrorInfo.webidl",
      "NetworkInformation.webidl",
      "NetworkOptions.webidl",
-@@ -881,7 +883,6 @@
+@@ -881,7 +883,6 @@ WEBIDL_FILES = [
      "PerformanceServerTiming.webidl",
      "PerformanceTiming.webidl",
      "PeriodicWave.webidl",
@@ -1471,7 +1472,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "PermissionStatus.webidl",
      "PictureInPictureWindow.webidl",
      "Plugin.webidl",
-@@ -891,12 +892,6 @@
+@@ -891,12 +892,6 @@ WEBIDL_FILES = [
      "PrivateAttribution.webidl",
      "ProcessingInstruction.webidl",
      "Promise.webidl",
@@ -1484,7 +1485,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "QueuingStrategy.webidl",
      "RadioNodeList.webidl",
      "Range.webidl",
-@@ -1308,7 +1303,6 @@
+@@ -1308,7 +1303,6 @@ GENERATED_EVENTS_WEBIDL_FILES = [
      "PositionStateEvent.webidl",
      "ProgressEvent.webidl",
      "PromiseRejectionEvent.webidl",
@@ -1492,7 +1493,7 @@ diff --git a/dom/webidl/moz.build b/dom/webidl/moz.build
      "SecurityPolicyViolationEvent.webidl",
      "SubmitEvent.webidl",
      "TaskPriorityChangeEvent.webidl",
-@@ -1337,6 +1331,11 @@
+@@ -1337,6 +1331,11 @@ if CONFIG["MOZ_WEBRTC"]:
          "RTCTransformEvent.webidl",
      ]
  
@@ -1562,14 +1563,13 @@ index 28b165e10fd3f2baa9fd3da3d630fca3388f176a..4afc36d4b3e7ba543e2fe27237dde941
          "subprocess",
      ]
 diff --git a/toolkit/moz.configure b/toolkit/moz.configure
+index 9c053db2e45121f6ffd002dbf41c2dcf5d247c53..eca1443a750c779855a65e780ecfda7c02f38757 100644
 --- a/toolkit/moz.configure
 +++ b/toolkit/moz.configure
-@@ -68,6 +68,54 @@
- set_config("MOZ_OBSERVABILITY_RUNTIME", observability_runtime)
- set_define("MOZ_OBSERVABILITY_RUNTIME", True, when=observability_runtime)
+@@ -70,6 +70,54 @@ set_define("MOZ_OBSERVABILITY_RUNTIME", True, when=observability_runtime)
  
-+
-+
+ 
+ 
 +option(
 +    "--enable-eme-api",
 +    default=True,
@@ -1616,10 +1616,12 @@ diff --git a/toolkit/moz.configure b/toolkit/moz.configure
 +
 +set_config("MOZ_SAFE_BROWSING", safe_browsing)
 +set_define("MOZ_SAFE_BROWSING", True, when=safe_browsing)
- 
- 
++
++
  option(
-@@ -957,9 +1005,9 @@
+     env="MOZ_STUB_INSTALLER",
+     help="Produce a stub installer",
+@@ -957,9 +1005,9 @@ def eme_choices(target, wmf):
  
  
  # Widevine is enabled by default in desktop browser builds.
@@ -1632,7 +1634,7 @@ diff --git a/toolkit/moz.configure b/toolkit/moz.configure
          return choices
  
  
-@@ -973,8 +1021,12 @@
+@@ -973,8 +1021,12 @@ option(
  )
  
  
@@ -1648,9 +1650,10 @@ diff --git a/toolkit/moz.configure b/toolkit/moz.configure
  
  
 diff --git a/toolkit/mozapps/extensions/extensions.manifest b/toolkit/mozapps/extensions/extensions.manifest
+index 53714bd9a46ebdd3434da2fc9db357a54a2c6dbb..f8f38905dadada3c5c4e5d0f9adfdd7bbcc70ecd 100644
 --- a/toolkit/mozapps/extensions/extensions.manifest
 +++ b/toolkit/mozapps/extensions/extensions.manifest
-@@ -7,7 +7,9 @@
+@@ -7,7 +7,9 @@ category update-timer addonManager @mozilla.org/addons/integration;1,getService,
  #endif
  #ifndef MOZ_THUNDERBIRD
  #ifndef MOZ_WIDGET_ANDROID
@@ -1661,9 +1664,10 @@ diff --git a/toolkit/mozapps/extensions/extensions.manifest b/toolkit/mozapps/ex
  category addon-provider-module ModelHubProvider resource://gre/modules/addons/ModelHubProvider.sys.mjs
  #endif
 diff --git a/toolkit/mozapps/extensions/internal/moz.build b/toolkit/mozapps/extensions/internal/moz.build
+index 81311573a117f61b09611ed001583e82d73f96c0..94ea9768b32aed05859ec5678bdedc8bb483548a 100644
 --- a/toolkit/mozapps/extensions/internal/moz.build
 +++ b/toolkit/mozapps/extensions/internal/moz.build
-@@ -24,6 +24,9 @@
+@@ -24,6 +24,9 @@ if CONFIG["MOZ_WIDGET_TOOLKIT"] != "android":
          "SitePermsAddonProvider.sys.mjs",
      ]
  

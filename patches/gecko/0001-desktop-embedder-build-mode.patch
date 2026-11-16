@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 7286a0abdf211fd42e0b034e052db3bf3c09e029..ce9c2f2dc2e7fcd917a41f8a1f820ca834997d69 100644
+index 25ff374395233c085fbcec99bd0c7e0fea8afea8..afb81c4f1f083521b1cd4166b19235f413e7f9e3 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -2966,6 +2966,7 @@ dependencies = [
@@ -29,10 +29,10 @@ index 7286a0abdf211fd42e0b034e052db3bf3c09e029..ce9c2f2dc2e7fcd917a41f8a1f820ca8
  name = "neqo-bin"
  version = "0.29.0"
 diff --git a/dom/base/ChromeUtils.cpp b/dom/base/ChromeUtils.cpp
-index ebf933cdc3424089f3dc43544b6bbc48a0e67a45..c0df1739db532771e2ab3ee6bd8a096c54a6525d 100644
+index 375d270ac6de167c7ea96c83e68f5eb254e22325..100ae5583ffb3804baa0349cfcc891451c75a875 100644
 --- a/dom/base/ChromeUtils.cpp
 +++ b/dom/base/ChromeUtils.cpp
-@@ -28,7 +28,9 @@
+@@ -29,7 +29,9 @@
  #include "mozilla/CycleCollectedJSRuntime.h"
  #include "mozilla/ErrorNames.h"
  #include "mozilla/EventStateManager.h"
@@ -215,7 +215,7 @@ index 4a5c4fcb1c8c853eeaea413f864a81df786b981d..2d2e616e64655fd4080d7e9c73f28b58
          "UniFFI.webidl",
      ]
 diff --git a/dom/ipc/ContentChild.cpp b/dom/ipc/ContentChild.cpp
-index d77bf2ae523cda6f214fe101c9d2a5e07335f35c..bc026d0a5ba222723e70e1cd40161fe0aa374033 100644
+index 1c5b588af7fbd118a1bd48be0ba54b9bf5558280..796b255c5e6e3888721fcd8a68b0e8643bc71a0c 100644
 --- a/dom/ipc/ContentChild.cpp
 +++ b/dom/ipc/ContentChild.cpp
 @@ -49,7 +49,9 @@
@@ -229,7 +229,7 @@ index d77bf2ae523cda6f214fe101c9d2a5e07335f35c..bc026d0a5ba222723e70e1cd40161fe0
  #include "mozilla/dom/AutoSuppressEventHandlingAndSuspend.h"
  #include "mozilla/dom/BlobImpl.h"
  #include "mozilla/dom/BrowserBridgeHost.h"
-@@ -1962,6 +1964,7 @@ bool ContentChild::DeallocPHeapSnapshotTempFileHelperChild(
+@@ -1976,6 +1978,7 @@ bool ContentChild::DeallocPHeapSnapshotTempFileHelperChild(
    delete aHeapSnapshotHelper;
    return true;
  }
@@ -238,10 +238,10 @@ index d77bf2ae523cda6f214fe101c9d2a5e07335f35c..bc026d0a5ba222723e70e1cd40161fe0
  already_AddRefed<PTestShellChild> ContentChild::AllocPTestShellChild() {
    return MakeAndAddRef<TestShellChild>();
 diff --git a/dom/ipc/ContentChild.h b/dom/ipc/ContentChild.h
-index 1de5f331b0a34705097af7a1a95ef7d674db2947..e55b7cb78e4f87cfc41bb4958c683c6dd54e1bd3 100644
+index 7787a6d8a6096fa4bac0d390673f4f9ce1aba62e..b22b3a5a9402c588106610d6d91e040015ebbaee 100644
 --- a/dom/ipc/ContentChild.h
 +++ b/dom/ipc/ContentChild.h
-@@ -188,6 +188,7 @@ class ContentChild final : public PContentChild,
+@@ -189,6 +189,7 @@ class ContentChild final : public PContentChild,
  
    bool DeallocPHeapSnapshotTempFileHelperChild(
        PHeapSnapshotTempFileHelperChild*);
@@ -250,7 +250,7 @@ index 1de5f331b0a34705097af7a1a95ef7d674db2947..e55b7cb78e4f87cfc41bb4958c683c6d
    PCycleCollectWithLogsChild* AllocPCycleCollectWithLogsChild(
        const bool& aDumpAllTraces, const FileDescriptor& aGCLog,
 diff --git a/dom/ipc/ContentParent.cpp b/dom/ipc/ContentParent.cpp
-index 01af26507e80c416378b10b84f6fa4772f75514c..c1331c230abf11a19eb78ed5e0251753bafa4b22 100644
+index 35db7964b92dcdcaad61e170943665cdbb545b1b..d80e4b1359caccfea40c00a85941672febc4071a 100644
 --- a/dom/ipc/ContentParent.cpp
 +++ b/dom/ipc/ContentParent.cpp
 @@ -78,7 +78,9 @@
@@ -264,7 +264,7 @@ index 01af26507e80c416378b10b84f6fa4772f75514c..c1331c230abf11a19eb78ed5e0251753
  #include "mozilla/dom/BlobURLProtocolHandler.h"
  #include "mozilla/dom/BrowserHost.h"
  #include "mozilla/dom/BrowsingContext.h"
-@@ -4592,6 +4594,7 @@ bool ContentParent::DeallocPHeapSnapshotTempFileHelperParent(
+@@ -4576,6 +4578,7 @@ bool ContentParent::DeallocPHeapSnapshotTempFileHelperParent(
    delete aHeapSnapshotHelper;
    return true;
  }
@@ -273,10 +273,10 @@ index 01af26507e80c416378b10b84f6fa4772f75514c..c1331c230abf11a19eb78ed5e0251753
  bool ContentParent::SendRequestMemoryReport(
      const uint32_t& aGeneration, const bool& aAnonymize,
 diff --git a/dom/ipc/ContentParent.h b/dom/ipc/ContentParent.h
-index d42ead119b68040185f7b2407666f2f131779502..53ce9391a5c95b34c615e7f2a874868e098ed685 100644
+index b26c7320937a34e183eca3fa0f2455cee33cbb03..78c10f4523500314ef24ac1ea48bb3203431e11e 100644
 --- a/dom/ipc/ContentParent.h
 +++ b/dom/ipc/ContentParent.h
-@@ -528,6 +528,7 @@ class ContentParent final : public PContentParent,
+@@ -529,6 +529,7 @@ class ContentParent final : public PContentParent,
        const nsTArray<nsString>& aAds, const nsTArray<nsCString>& aSourceHosts);
  
    PHeapSnapshotTempFileHelperParent* AllocPHeapSnapshotTempFileHelperParent();
@@ -284,7 +284,7 @@ index d42ead119b68040185f7b2407666f2f131779502..53ce9391a5c95b34c615e7f2a874868e
  
    PRemoteSpellcheckEngineParent* AllocPRemoteSpellcheckEngineParent();
  
-@@ -922,6 +923,7 @@ class ContentParent final : public PContentParent,
+@@ -905,6 +906,7 @@ class ContentParent final : public PContentParent,
  
    bool DeallocPHeapSnapshotTempFileHelperParent(
        PHeapSnapshotTempFileHelperParent*);
@@ -293,7 +293,7 @@ index d42ead119b68040185f7b2407666f2f131779502..53ce9391a5c95b34c615e7f2a874868e
    PCycleCollectWithLogsParent* AllocPCycleCollectWithLogsParent(
        const bool& aDumpAllTraces, const FileDescriptor& aGCLog,
 diff --git a/dom/ipc/PContent.ipdl b/dom/ipc/PContent.ipdl
-index 4f69b00fad7f7d6a08be0d73853a6713a4123e9b..3a8eed799e3f6cf5fcde837d02702eace3502b6c 100644
+index fba923b55aeddc13fce10a37d6aae8586c5747e8..0016353dfc486a3b87e7a15d4eff5d57bb63104c 100644
 --- a/dom/ipc/PContent.ipdl
 +++ b/dom/ipc/PContent.ipdl
 @@ -16,6 +16,7 @@ include protocol PExternalHelperApp;
@@ -312,7 +312,7 @@ index 4f69b00fad7f7d6a08be0d73853a6713a4123e9b..3a8eed799e3f6cf5fcde837d02702eac
      manages PRemotePrintJob;
      manages PMedia;
      manages PNecko;
-@@ -1155,6 +1157,7 @@ parent:
+@@ -1160,6 +1162,7 @@ parent:
      [Nested=inside_cpow] async PHal();
  
      async PHeapSnapshotTempFileHelper();
@@ -321,10 +321,10 @@ index 4f69b00fad7f7d6a08be0d73853a6713a4123e9b..3a8eed799e3f6cf5fcde837d02702eac
      async PNecko();
  
 diff --git a/dom/ipc/moz.build b/dom/ipc/moz.build
-index 40382ea4999d40d6e3aa1a8fbe27ff2002bbd40a..ab8f4334662e393708af3bf8a0b688693702cdd4 100644
+index 080db59f653bfaa34d04d84881ca04a8926ac2a5..fe5607d0510154b2be47ebf533980d6ef92335cc 100644
 --- a/dom/ipc/moz.build
 +++ b/dom/ipc/moz.build
-@@ -200,6 +200,11 @@ IPDL_SOURCES += [
+@@ -202,6 +202,11 @@ IPDL_SOURCES += [
      "WindowGlobalTypes.ipdlh",
  ]
  
@@ -391,7 +391,7 @@ index 6919fcff1cd3010c7c05697515b2da6b1241bf2f..b1fcaa6af7dfd1f9aa788b2b3c66780b
          "gfxDWriteFontList.cpp",
      ]
 diff --git a/netwerk/protocol/http/HttpBaseChannel.cpp b/netwerk/protocol/http/HttpBaseChannel.cpp
-index 09afd3bbd74692637c7323d8c6e67fcc32f0786f..ee8f7a3edd8c7ab8b8a0d7f1b687fdd76f596ec9 100644
+index 3f917c6cfe65b87b0fe6ede6f945a64360499c97..2dac0f6ae25e2201abb1f1f27770955a4574181b 100644
 --- a/netwerk/protocol/http/HttpBaseChannel.cpp
 +++ b/netwerk/protocol/http/HttpBaseChannel.cpp
 @@ -33,7 +33,9 @@
@@ -742,7 +742,7 @@ index a3f1cc35736600e1f3723d403ad1851266d30eed..12c566969f4e1c6ed76e0c665df36826
      gkrust_features += [
          "gecko_debug",
 diff --git a/toolkit/library/rust/shared/Cargo.toml b/toolkit/library/rust/shared/Cargo.toml
-index cc4e5a66833d1db845ef664e46aeb04130382977..b58175834fb6d7844522124b38b43c6267f2901b 100644
+index 632d362d42c832fd081aa307ec747d60d16b0cc9..b21faac8ac32414a051c29717bd97d22ce9bb4ec 100644
 --- a/toolkit/library/rust/shared/Cargo.toml
 +++ b/toolkit/library/rust/shared/Cargo.toml
 @@ -35,6 +35,7 @@ authrs_bridge = { path = "../../../../dom/webauthn/authrs_bridge" }
