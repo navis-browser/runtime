@@ -211,6 +211,14 @@
     {
       "path": "tests/android-documents.mjs",
       "role": "private-document-lease-regression"
+    },
+    {
+      "path": "tests/test_geolocation_provider_absence.py",
+      "role": "native-geolocation-provider-regression"
+    },
+    {
+      "path": "tests/geolocation-provider-absence.cpp",
+      "role": "native-geolocation-provider-regression"
     }
   ],
   "forbidden_archive_prefixes": [

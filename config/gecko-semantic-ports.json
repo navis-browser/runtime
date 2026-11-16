@@ -187,7 +187,7 @@
       "order": 10,
       "id": "native-only-geolocation-policy",
       "patch": "patches/gecko/0011-native-only-geolocation-policy.patch",
-      "sha256": "e00f2600ece91916a081623147263884adf85aa517f5aa88cb08adee703317a9",
+      "sha256": "bdfec07593bb00df580897bdfb49504e0464ef418f71d423431755929bd3417b",
       "classification": "final-capability-adapter",
       "intent": "Use only native operating-system geolocation providers and preserve standard unavailable results without network fallback.",
       "invariants": [
@@ -195,7 +195,9 @@
         "A native-only build or product never selects the direct network geolocation provider, including when the Gecko test-provider preference is set.",
         "GeoClue errors and timeouts and XDG Portal startup errors and timeouts cannot instantiate MLSFallback's network provider under the policy.",
         "Successful Linux GeoClue/XDG Portal, Windows Location and macOS CoreLocation paths remain unchanged.",
-        "An absent, failed or nonresponsive native provider reports the standard POSITION_UNAVAILABLE result instead of silently querying a remote endpoint."
+        "An absent, failed or nonresponsive native provider reports the standard POSITION_UNAVAILABLE result instead of silently querying a remote endpoint.",
+        "Accuracy updates tolerate an absent native provider in the parent process while content processes retain their normal IPC forwarding; request admission and locator teardown cannot dereference a missing provider.",
+        "Provider errors clear the content-process in-flight startup state so later requests retry the native provider rather than timing out behind an obsolete start."
       ],
       "port_review": "Review this final capability and its shared build/host registration together against the target Gecko pin. Preserve upstream fallback and the stated security/lifecycle boundaries; validate the complete ordered series, not an isolated partial build."
     },
