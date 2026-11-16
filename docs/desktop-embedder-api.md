@@ -275,6 +275,8 @@ session.setContentDelegate({
 
 `onStateChanged()` receives the same frozen session projection returned by `session.state`: URL, title, loading, security, back/forward availability, crash/closed state, current permission or prompt descriptor, and frozen `media` recording state. Camera/microphone indicators follow actual frame-owned capture, including acknowledged stop and teardown. It is the primary product presentation input. Installing a delegate does not replay state synchronously; products should read `session.state` for an initial snapshot and install delegates before `open()`.
 
+Optional `onLinkHovered({ url })` receives a frozen plain-text destination from Gecko's native link-status notification for the active Session in its window. An empty URL clears the hover presentation; deactivation also clears it. This transient notification does not add a navigation or history visit. Platform displays it as text, uses the address-display formatter for safe Unicode and clears it on navigation, crash or tab changes. Native interfaces and document objects remain private to Runtime.
+
 ## `ContextMenuDelegate`
 
 ```js

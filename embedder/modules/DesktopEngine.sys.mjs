@@ -83,6 +83,7 @@ const EMPTY_EXTENSION_OMNIBOX_STATE = Object.freeze({
   suggestions: Object.freeze([]),
 });
 const SET_SESSION_ACTIVE = Symbol("set-session-active");
+const SET_LINK_STATUS = Symbol("set-link-status");
 const FORGET_SESSION = Symbol("forget-session");
 const CREATE_BROWSER = Symbol("create-browser");
 const CREATE_VIEW_BROWSER = Symbol("create-view-browser");
@@ -1506,6 +1507,27 @@ const historyBridge = {
 Services.obs.addObserver(historyBridge, HISTORY_VISIT_TOPIC);
 Services.obs.addObserver(historyBridge, HISTORY_QUERY_TOPIC);
 Services.obs.addObserver(historyBridge, HISTORY_TITLE_TOPIC);
+
+function installDesktopLinkStatus(ownerWindow, onLink) {
+  const appWindow = ownerWindow.docShell.treeOwner
+    .QueryInterface(Ci.nsIInterfaceRequestor)
+    .getInterface(Ci.nsIAppWindow);
+  const previous = appWindow.XULBrowserWindow;
+  const bridge = {
+    setOverLink: onLink,
+    showTooltip(...args) { previous?.showTooltip(...args); },
+    hideTooltip() { previous?.hideTooltip(); },
+    QueryInterface: ChromeUtils.generateQI(["nsIXULBrowserWindow"]),
+  };
+  // BrowserParent's existing SetLinkStatus IPC terminates at this interface.
+  // Keep the native window and its callbacks private to Runtime.
+  appWindow.XULBrowserWindow = bridge;
+  return () => {
+    if (appWindow.XULBrowserWindow === bridge) {
+      appWindow.XULBrowserWindow = previous;
+    }
+  };
+}
 
 function isPrivateWindow(ownerWindow) {
   try {
@@ -4425,14 +4447,19 @@ export class EngineRuntime {
       sessions: new Set(),
       activeSession: null,
       parkingHost: null,
+      releaseLinkStatus: null,
       releasing: false,
     };
     registerDesktopWindow(ownerWindow);
     try {
       ownerWindow.browserDOMWindow = browserDOMWindow;
+      context.releaseLinkStatus = installDesktopLinkStatus(ownerWindow, url => {
+        if (!context.releasing) context.activeSession?.[SET_LINK_STATUS](url);
+      });
       ownerWindow.addEventListener("unload", unloadListener, { once: true });
       this.#windows.set(ownerWindow, context);
     } catch (error) {
+      context.releaseLinkStatus?.();
       if (ownerWindow.browserDOMWindow === browserDOMWindow) {
         ownerWindow.browserDOMWindow = null;
       }
@@ -4470,6 +4497,8 @@ export class EngineRuntime {
       return false;
     }
     context.releasing = true;
+    context.releaseLinkStatus?.();
+    context.releaseLinkStatus = null;
     ownerWindow.removeEventListener("unload", context.unloadListener);
     for (const session of [...context.sessions]) {
       session.close();
@@ -5242,7 +5271,7 @@ export class EngineSession {
     validateDelegate(
       delegate,
       "ContentDelegate",
-      ["onStateChanged", "onInteraction"],
+      ["onStateChanged", "onInteraction", "onLinkHovered"],
       ["onStateChanged"],
     );
     this.#contentDelegate = delegate;
@@ -5775,8 +5804,15 @@ export class EngineSession {
   }
 
   [SET_SESSION_ACTIVE](active) {
+    if (!active) this[SET_LINK_STATUS]("");
     this.#active = active;
     this.#view?.[SET_VIEW_STATE]({ active, crashed: this.#state.crashed });
+  }
+
+  [SET_LINK_STATUS](value) {
+    if (this.#closed) return;
+    const url = typeof value === "string" && value.length <= 65536 ? value : "";
+    callDelegate(this.#contentDelegate, "ContentDelegate", "onLinkHovered", Object.freeze({ url }));
   }
 
   [GET_CORE_SESSION_ID]() {

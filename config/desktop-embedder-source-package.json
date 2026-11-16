@@ -149,6 +149,10 @@
       "role": "deferred-extension-tab-regression"
     },
     {
+      "path": "tests/link-status.mjs",
+      "role": "native-link-status-regression"
+    },
+    {
       "path": "tests/desktop-context-menu.mjs",
       "role": "context-menu-regression"
     },
