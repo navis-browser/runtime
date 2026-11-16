@@ -219,6 +219,14 @@
     {
       "path": "tests/geolocation-provider-absence.cpp",
       "role": "native-geolocation-provider-regression"
+    },
+    {
+      "path": "tests/test_gtk_window_buttons.py",
+      "role": "native-gtk-window-control-regression"
+    },
+    {
+      "path": "tests/gtk-window-buttons.cpp",
+      "role": "native-gtk-window-control-regression"
     }
   ],
   "forbidden_archive_prefixes": [

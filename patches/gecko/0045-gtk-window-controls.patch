@@ -1,0 +1,429 @@
+diff --git a/widget/gtk/GtkWidgets.cpp b/widget/gtk/GtkWidgets.cpp
+--- a/widget/gtk/GtkWidgets.cpp
++++ b/widget/gtk/GtkWidgets.cpp
+@@ -5,6 +5,9 @@
+ #include <dlfcn.h>
+ #include <gtk/gtk.h>
+ #include "GtkWidgets.h"
++#ifdef MOZ_DESKTOP_EMBEDDER
++#  include "GtkWindowButtons.h"
++#endif
+ #include "mozilla/Assertions.h"
+ #include "mozilla/PodOperations.h"
+ #include "mozilla/EnumeratedArray.h"
+@@ -493,6 +496,9 @@
+ }
+ 
+ static void ResetWidgetCache() {
++#ifdef MOZ_DESKTOP_EMBEDDER
++  GtkWindowButtons::Reset();
++#endif
+   for (auto& style : sStyleStorage) {
+     if (style) {
+       g_object_unref(style);
+diff --git a/widget/gtk/GtkWindowButtons.h b/widget/gtk/GtkWindowButtons.h
+new file mode 100644
+--- /dev/null
++++ b/widget/gtk/GtkWindowButtons.h
+@@ -0,0 +1,200 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++#ifndef mozilla_widget_GtkWindowButtons_h
++#define mozilla_widget_GtkWindowButtons_h
++
++#include <algorithm>
++#include <array>
++#include <gtk/gtk.h>
++#include <memory>
++
++namespace mozilla::widget::GtkWindowButtons {
++
++enum class Kind { Minimize, Maximize, Restore, Close };
++
++// An offscreen native hierarchy lets GTK resolve the complete titlebutton
++// style, including desktop-injected CSS and artwork, without reading theme
++// files or exposing them to Web content. GTK still owns button/image rendering.
++class Button final {
++ public:
++  explicit Button(Kind aKind) : mKind(aKind) {
++    mWindow = gtk_offscreen_window_new();
++    auto* windowStyle = gtk_widget_get_style_context(mWindow);
++    gtk_style_context_add_class(windowStyle, "csd");
++
++    mHeader = gtk_header_bar_new();
++    auto* headerStyle = gtk_widget_get_style_context(mHeader);
++    gtk_style_context_add_class(headerStyle, "titlebar");
++    gtk_style_context_add_class(headerStyle, "default-decoration");
++    gtk_container_add(GTK_CONTAINER(mWindow), mHeader);
++
++    mButton = gtk_button_new();
++    auto* buttonStyle = gtk_widget_get_style_context(mButton);
++    gtk_style_context_add_class(buttonStyle, "titlebutton");
++    gtk_style_context_add_class(buttonStyle, "image-button");
++    gtk_style_context_add_class(buttonStyle, aKind == Kind::Close ? "close"
++                                             : aKind == Kind::Minimize
++                                                 ? "minimize"
++                                                 : "maximize");
++    mImage = gtk_image_new_from_icon_name(IconName(), GTK_ICON_SIZE_MENU);
++    gtk_container_add(GTK_CONTAINER(mButton), mImage);
++    gtk_header_bar_pack_end(GTK_HEADER_BAR(mHeader), mButton);
++    gtk_widget_show_all(mWindow);
++    ConfigurePainting();
++  }
++
++  ~Button() { gtk_widget_destroy(mWindow); }
++  Button(const Button&) = delete;
++  Button& operator=(const Button&) = delete;
++
++  GtkRequisition MinimumSize(bool aMaximized = false) {
++    SetMaximized(aMaximized);
++    GtkRequisition size;
++    gtk_widget_get_preferred_size(mButton, &size, nullptr);
++    size.width += Spacing();
++    return size;
++  }
++
++  void Draw(cairo_t* aContext, int aWidth, int aHeight, int aScale,
++            GtkStateFlags aState, bool aMaximized) {
++    SetMaximized(aMaximized);
++    const auto backdrop = GtkStateFlags(aState & GTK_STATE_FLAG_BACKDROP);
++    for (auto* widget : {mWindow, mHeader, mButton, mImage}) {
++      gtk_widget_set_state_flags(
++          widget, widget == mButton || widget == mImage ? aState : backdrop,
++          TRUE);
++      gtk_style_context_set_scale(gtk_widget_get_style_context(widget), aScale);
++    }
++
++    // The unshown window has no monitor scale. Load the symbolic icon at the
++    // painting scale explicitly; GTK applies its native image CSS as usual.
++    int iconWidth = 16, iconHeight = 16;
++    gtk_icon_size_lookup(GTK_ICON_SIZE_MENU, &iconWidth, &iconHeight);
++    auto* icon = gtk_icon_theme_lookup_icon_for_scale(
++        gtk_icon_theme_get_default(), IconName(), iconWidth, aScale,
++        GtkIconLookupFlags(GTK_ICON_LOOKUP_USE_BUILTIN));
++    if (icon) {
++      auto* pixbuf = gtk_icon_info_load_symbolic_for_context(
++          icon, gtk_widget_get_style_context(mImage), nullptr, nullptr);
++      if (pixbuf) {
++        auto* surface =
++            gdk_cairo_surface_create_from_pixbuf(pixbuf, aScale, nullptr);
++        gtk_image_set_from_surface(GTK_IMAGE(mImage), surface);
++        cairo_surface_destroy(surface);
++        g_object_unref(pixbuf);
++      }
++      g_object_unref(icon);
++    }
++    const int spacing = Spacing();
++    GtkAllocation allocation{0, 0, std::max(1, aWidth - spacing), aHeight};
++    gtk_widget_size_allocate(mButton, &allocation);
++    cairo_save(aContext);
++    cairo_translate(aContext, spacing / 2.0, 0);
++    gtk_widget_draw(mButton, aContext);
++    cairo_restore(aContext);
++  }
++
++ private:
++  void ConfigurePainting() {
++    // A browser samples this offscreen hierarchy on demand, rather than
++    // presenting GTK's frame clock. Paint the requested state immediately.
++    auto* style = gtk_widget_get_style_context(mButton);
++    auto* provider = gtk_css_provider_new();
++    const char* css =
++        "button.titlebutton { transition: none; animation: none; }";
++    gchar* sizedCss = nullptr;
++
++    // Compact GTK decorations can retain a tiny fixed background even with
++    // a larger desktop title font. Fit that artwork to a font-sized button;
++    // keep larger native metrics and explicit user CSS in control.
++    auto* layout = gtk_widget_create_pango_layout(mHeader, "M");
++    PangoFontDescription* font = nullptr;
++    gtk_style_context_get(gtk_widget_get_style_context(mHeader),
++                          GTK_STATE_FLAG_NORMAL, "font", &font, nullptr);
++    pango_layout_set_font_description(layout, font);
++    pango_font_description_free(font);
++    PangoRectangle ink;
++    pango_layout_get_pixel_extents(layout, &ink, nullptr);
++    g_object_unref(layout);
++    const int target = 2 * ((ink.height + 1) & ~1);
++    GtkRequisition minimum;
++    gtk_widget_get_preferred_size(mButton, &minimum, nullptr);
++    if (minimum.height <= target) {
++      GtkBorder padding, border;
++      gtk_style_context_get_padding(style, GTK_STATE_FLAG_NORMAL, &padding);
++      gtk_style_context_get_border(style, GTK_STATE_FLAG_NORMAL, &border);
++      const int width = std::max(0, target - padding.left - padding.right -
++                                        border.left - border.right);
++      const int height = std::max(0, target - padding.top - padding.bottom -
++                                         border.top - border.bottom);
++      sizedCss = g_strdup_printf(
++          "button.titlebutton { transition: none; animation: none; "
++          "min-width: %dpx; min-height: %dpx; background-size: contain; }",
++          width, height);
++      css = sizedCss;
++    }
++    gtk_css_provider_load_from_data(provider, css, -1, nullptr);
++    gtk_style_context_add_provider(style, GTK_STYLE_PROVIDER(provider),
++                                   GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
++    gtk_widget_queue_resize(mButton);
++    g_free(sizedCss);
++    g_object_unref(provider);
++  }
++
++  int Spacing() const {
++    gint spacing = 0;
++    g_object_get(mHeader, "spacing", &spacing, nullptr);
++    return std::max(0, spacing);
++  }
++
++  void SetMaximized(bool aMaximized) {
++    auto* style = gtk_widget_get_style_context(mWindow);
++    if (aMaximized) {
++      gtk_style_context_add_class(style, "maximized");
++    } else {
++      gtk_style_context_remove_class(style, "maximized");
++    }
++  }
++
++  const char* IconName() const {
++    switch (mKind) {
++      case Kind::Minimize:
++        return "window-minimize-symbolic";
++      case Kind::Maximize:
++        return "window-maximize-symbolic";
++      case Kind::Restore:
++        return "window-restore-symbolic";
++      case Kind::Close:
++        return "window-close-symbolic";
++    }
++    return "window-close-symbolic";
++  }
++
++  Kind mKind;
++  GtkWidget* mWindow;
++  GtkWidget* mHeader;
++  GtkWidget* mButton;
++  GtkWidget* mImage;
++};
++
++inline std::array<std::unique_ptr<Button>, 4> sButtons;
++
++inline Button& Get(Kind aKind) {
++  auto& button = sButtons[size_t(aKind)];
++  if (!button) {
++    button = std::make_unique<Button>(aKind);
++  }
++  return *button;
++}
++
++inline void Reset() {
++  for (auto& button : sButtons) {
++    button.reset();
++  }
++}
++
++}  // namespace mozilla::widget::GtkWindowButtons
++
++#endif
+diff --git a/widget/gtk/nsNativeThemeGTK.cpp b/widget/gtk/nsNativeThemeGTK.cpp
+--- a/widget/gtk/nsNativeThemeGTK.cpp
++++ b/widget/gtk/nsNativeThemeGTK.cpp
+@@ -8,6 +8,10 @@
+ #include "gtk/gtk.h"
+ #include "nsPresContext.h"
+ #include "GtkWidgets.h"
++#include "GtkWindowButtons.h"
++#include "nsIWidget.h"
++#include "nsXULAppAPI.h"
++#include "mozilla/Maybe.h"
+ #include "nsIFrame.h"
+ 
+ #include "gfxContext.h"
+@@ -20,6 +24,90 @@
+ using namespace mozilla;
+ using namespace mozilla::gfx;
+ using namespace mozilla::widget;
++
++
++static Maybe<GtkWindowButtons::Kind> NativeWindowButton(
++    nsIFrame* aFrame, StyleAppearance aAppearance) {
++#ifdef MOZ_DESKTOP_EMBEDDER
++  // These appearances are privileged chrome-only values. Never initialize
++  // GTK widgets in a sandboxed content process or for a Web document.
++  if (aFrame && aFrame->PresContext()->IsChrome() && XRE_IsParentProcess()) {
++    switch (aAppearance) {
++      case StyleAppearance::MozWindowButtonMinimize:
++        return Some(GtkWindowButtons::Kind::Minimize);
++      case StyleAppearance::MozWindowButtonMaximize:
++        return Some(GtkWindowButtons::Kind::Maximize);
++      case StyleAppearance::MozWindowButtonRestore:
++        return Some(GtkWindowButtons::Kind::Restore);
++      case StyleAppearance::MozWindowButtonClose:
++        return Some(GtkWindowButtons::Kind::Close);
++      default:
++        break;
++    }
++  }
++#endif
++  return Nothing();
++}
++
++static void DrawWindowButtonWithCairo(nsIFrame* aFrame, gfxContext* aContext,
++                                      GtkWindowButtons::Kind aKind,
++                                      StyleAppearance aAppearance,
++                                      bool aSnapped, const Point& aOrigin,
++                                      const nsIntSize& aSize) {
++  RefPtr<DataSourceSurface> surface = Factory::CreateDataSourceSurface(
++      aSize, SurfaceFormat::B8G8R8A8, /* aZero = */ true);
++  if (!surface) {
++    return;
++  }
++  {
++    DataSourceSurface::ScopedMap map(surface,
++                                     DataSourceSurface::MapType::WRITE);
++    if (!map.IsMapped()) {
++      return;
++    }
++    auto* cairoSurface = cairo_image_surface_create_for_data(
++        map.GetData(), CAIRO_FORMAT_ARGB32, aSize.width, aSize.height,
++        map.GetStride());
++    auto* cr = cairo_create(cairoSurface);
++    const double scale = aFrame->PresContext()->CSSToDevPixelScale().scale;
++    cairo_scale(cr, scale, scale);
++
++    auto state = nsNativeTheme::GetContentState(aFrame, aAppearance);
++    GtkStateFlags flags = GTK_STATE_FLAG_NORMAL;
++    if (state.HasState(dom::ElementState::DISABLED)) {
++      flags = GTK_STATE_FLAG_INSENSITIVE;
++    } else {
++      if (state.HasState(dom::ElementState::HOVER)) {
++        flags = GtkStateFlags(flags | GTK_STATE_FLAG_PRELIGHT);
++        if (state.HasState(dom::ElementState::ACTIVE)) {
++          flags = GtkStateFlags(flags | GTK_STATE_FLAG_ACTIVE);
++        }
++      }
++      if (state.HasState(dom::ElementState::FOCUSRING)) {
++        flags = GtkStateFlags(flags | GTK_STATE_FLAG_FOCUSED);
++      }
++    }
++    if (aFrame->PresContext()->Document()->State().HasState(
++            dom::DocumentState::WINDOW_INACTIVE)) {
++      flags = GtkStateFlags(flags | GTK_STATE_FLAG_BACKDROP);
++    }
++    auto* widget = aFrame->PresContext()->GetRootWidget();
++    const bool maximized = widget && widget->SizeMode() == nsSizeMode_Maximized;
++    GtkWindowButtons::Get(aKind).Draw(cr, std::ceil(aSize.width / scale),
++                                      std::ceil(aSize.height / scale),
++                                      std::ceil(scale), flags, maximized);
++    cairo_destroy(cr);
++    cairo_surface_destroy(cairoSurface);
++  }
++
++  auto* target = aContext->GetDrawTarget();
++  const Point offset = aSnapped
++                           ? aOrigin - target->GetTransform().GetTranslation() -
++                                 aContext->GetDeviceOffset()
++                           : aOrigin;
++  const Rect source(0, 0, aSize.width, aSize.height);
++  target->DrawSurface(surface, Rect(offset, source.Size()), source);
++}
+ 
+ nsNativeThemeGTK::nsNativeThemeGTK() : Theme(ScrollbarStyle()) {}
+ 
+@@ -152,11 +240,12 @@
+                                        aDirtyRect, aDrawOverflow);
+   }
+ 
+-  if (NS_WARN_IF(aAppearance != StyleAppearance::MozWindowDecorations)) {
+-    return;
+-  }
+-
+-  if (GdkIsWaylandDisplay()) {
++  const auto button = NativeWindowButton(aFrame, aAppearance);
++  if (NS_WARN_IF(!button && aAppearance != StyleAppearance::MozWindowDecorations)) {
++    return;
++  }
++
++  if (!button && GdkIsWaylandDisplay()) {
+     // We don't need to paint window decorations on Wayland, see the comments in
+     // browser.css
+     return;
+@@ -192,6 +281,15 @@
+   LayoutDeviceIntRect widgetRect(0, 0, NS_lround(rect.Width()),
+                                  NS_lround(rect.Height()));
+ 
++  if (button) {
++    if (!widgetRect.IsEmpty()) {
++      DrawWindowButtonWithCairo(aFrame, ctx, *button, aAppearance, snapped,
++                               ToPoint(rect.TopLeft()),
++                               widgetRect.Size().ToUnknownSize());
++    }
++    return;
++  }
++
+   // This is the rectangle that will actually be drawn, in gdk pixels
+   LayoutDeviceIntRect drawingRect(
+       int32_t(dirtyRect.X()), int32_t(dirtyRect.Y()),
+@@ -216,6 +314,9 @@
+   if (IsWidgetNonNative(aFrame, aAppearance) != NonNative::No) {
+     return Theme::CreateWebRenderCommandsForWidget(
+         aBuilder, aResources, aSc, aManager, aFrame, aAppearance, aRect);
++  }
++  if (NativeWindowButton(aFrame, aAppearance)) {
++    return false;  // Use the native GTK raster fallback, including on Wayland.
+   }
+   if (aAppearance == StyleAppearance::MozWindowDecorations &&
+       GdkIsWaylandDisplay()) {
+@@ -297,6 +398,14 @@
+   if (IsWidgetAlwaysNonNative(aFrame, aAppearance)) {
+     return Theme::GetMinimumWidgetSize(aPresContext, aFrame, aAppearance);
+   }
++  if (auto button = NativeWindowButton(aFrame, aAppearance)) {
++    auto* widget = aPresContext->GetRootWidget();
++    const auto size = GtkWindowButtons::Get(*button).MinimumSize(
++        widget && widget->SizeMode() == nsSizeMode_Maximized);
++    const auto scale = aPresContext->CSSToDevPixelScale();
++    return LayoutDeviceIntSize(int32_t(std::ceil(size.width * scale.scale)),
++                               int32_t(std::ceil(size.height * scale.scale)));
++  }
+   return {};
+ }
+ 
+@@ -306,7 +415,24 @@
+   if (IsWidgetAlwaysNonNative(aFrame, aAppearance)) {
+     return Theme::ThemeSupportsWidget(aPresContext, aFrame, aAppearance);
+   }
+-  return aAppearance == StyleAppearance::MozWindowDecorations;
++  return aAppearance == StyleAppearance::MozWindowDecorations ||
++         NativeWindowButton(aFrame, aAppearance).isSome();
++}
++
++bool nsNativeThemeGTK::WidgetAppearanceDependsOnWindowFocus(
++    StyleAppearance aAppearance) {
++#ifdef MOZ_DESKTOP_EMBEDDER
++  switch (aAppearance) {
++    case StyleAppearance::MozWindowButtonMinimize:
++    case StyleAppearance::MozWindowButtonMaximize:
++    case StyleAppearance::MozWindowButtonRestore:
++    case StyleAppearance::MozWindowButtonClose:
++      return true;
++    default:
++      break;
++  }
++#endif
++  return Theme::WidgetAppearanceDependsOnWindowFocus(aAppearance);
+ }
+ 
+ bool nsNativeThemeGTK::ThemeDrawsFocusForWidget(nsIFrame* aFrame,
+diff --git a/widget/gtk/nsNativeThemeGTK.h b/widget/gtk/nsNativeThemeGTK.h
+--- a/widget/gtk/nsNativeThemeGTK.h
++++ b/widget/gtk/nsNativeThemeGTK.h
+@@ -52,6 +52,7 @@
+                                                     StyleAppearance) override;
+ 
+   bool ThemeSupportsWidget(nsPresContext*, nsIFrame*, StyleAppearance) override;
++  bool WidgetAppearanceDependsOnWindowFocus(StyleAppearance) override;
+   bool ThemeDrawsFocusForWidget(nsIFrame*, StyleAppearance) override;
+   Transparency GetWidgetTransparency(nsIFrame*, StyleAppearance) override;
+ 

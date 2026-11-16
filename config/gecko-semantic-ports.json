@@ -782,6 +782,22 @@
         "Engine printing retains its standard snapshot, preview and settings machinery; platform hosts own consent, destination and cancellation."
       ],
       "port_review": "Replay the whole ordered series, configure every target and verify reader/save/modified forms/print events, cancellation and native output. Preserve private origins, sandboxed downloads and stale-document denial."
+    },
+    {
+      "order": 43,
+      "id": "gtk-native-window-controls",
+      "patch": "patches/gecko/0045-gtk-window-controls.patch",
+      "sha256": "69eda5b404ed0771e251ed8eee22142e0c913683a4122a42ec24a459bd042fc4",
+      "classification": "final-capability-adapter",
+      "intent": "Render Linux Desktop Embedder chrome window controls through native GTK titlebuttons and desktop-provided theme artwork.",
+      "invariants": [
+        "The adapter is limited to privileged Linux Desktop Embedder chrome in the parent process; Web content and other platform consumers retain their existing behavior.",
+        "GTK resolves and draws the native titlebutton style, dimensions, spacing, symbolic icon and desktop-injected background artwork; product code does not read desktop configuration or theme files.",
+        "Normal, hover, pressed, inactive and maximize/restore states and fractional device scales remain distinct.",
+        "Native widget caches are destroyed on GTK theme refresh and shutdown, and inactive-window changes invalidate window controls.",
+        "The existing window actions, integrated tab strip, GTK button availability/order and accessible controls remain Platform-owned."
+      ],
+      "port_review": "Review the selected ESR GTK native-theme painting and widget-cache lifecycle together with the privileged window-appearance parser boundary. Validate complete-series preparation, native state/scale rendering, theme refresh, packaged control actions and the independent consumer; keep native visual acceptance separate."
     }
   ]
 }
