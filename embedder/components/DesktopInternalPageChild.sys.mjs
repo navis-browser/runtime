@@ -19,6 +19,7 @@ const SETTINGS_COMMANDS = new Set([
   "settings:relaunch-process-isolation",
   "settings:set-clean-links",
   "settings:clear-site-data",
+  "settings:revoke-certificate-exception",
   "settings:search-add",
   "settings:search-update",
   "settings:search-remove",
@@ -178,6 +179,7 @@ function sanitizeCommandValue(command, rawValue) {
     return { valid: value !== null, value };
   }
   const textLimits = new Map([
+    ["settings:revoke-certificate-exception", 64],
     ["newtab:navigate", 8192],
     ["history:delete", 4096],
     ["bookmarks:delete", 128],

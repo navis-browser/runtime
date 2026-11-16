@@ -6,6 +6,7 @@ import { Downloads } from "resource://gre/modules/Downloads.sys.mjs";
 import { bindDesktopDocuments } from "resource://gre/modules/DesktopDocuments.sys.mjs";
 import { getDesktopPrinting } from "resource://gre/modules/DesktopPrinting.sys.mjs";
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+import { DesktopCertificateExceptions } from "resource://gre/modules/DesktopCertificateExceptions.sys.mjs";
 import { permissionFrames, permissionOrigins, resolvePermissionOrigin, stopPermissionMedia }
   from "resource://gre/modules/SitePermissionOrigins.sys.mjs";
 import { permissionDecisions, normalizePermissionResponse } from "resource://gre/modules/DesktopPermissionPolicy.sys.mjs";
@@ -552,6 +553,7 @@ async function freezeSettingsPageState(runtime, outcome = "ready") {
     appearance: runtime.appearanceSettings,
     downloads: await getDesktopDownloadSettings(),
     clearSiteDataAvailable: true,
+    certificateExceptions: runtime.getCertificateExceptions(),
   });
 }
 
@@ -2040,6 +2042,7 @@ export class EngineRuntime {
   #cleanLinksReady;
   #profileStore;
   #processManager = new NavisProcessManager();
+  #certificateExceptions = new DesktopCertificateExceptions();
   #profileReady;
   #searchReady;
   #credentialReauthenticationPresentation = Object.freeze({
@@ -3208,6 +3211,37 @@ export class EngineRuntime {
     return Object.freeze({ origin: state.origin, host: state.host });
   }
 
+  getCertificateExceptionState(session) {
+    this.#assertOpen();
+    if (!this.#sessions.has(session)) {
+      throw new TypeError("The Session does not belong to this Runtime");
+    }
+    const browser = session[GET_BROWSER]();
+    return this.#certificateExceptions.state(browser, session.state, authenticatedWebPrincipal(browser));
+  }
+
+  revokeCertificateExceptionForSession(session, request) {
+    this.#assertOpen();
+    if (!this.#sessions.has(session)) {
+      throw new TypeError("The Session does not belong to this Runtime");
+    }
+    const browser = session[GET_BROWSER]();
+    const revoked = this.#certificateExceptions.revokeCurrent(
+      browser, session.state, authenticatedWebPrincipal(browser), request);
+    session.reload({bypassCache: true});
+    return revoked;
+  }
+
+  getCertificateExceptions() {
+    this.#assertOpen();
+    return this.#certificateExceptions.snapshot();
+  }
+
+  revokeCertificateException(id) {
+    this.#assertOpen();
+    this.#certificateExceptions.revoke(id);
+  }
+
   getSitePermissionState(session) {
     this.#assertOpen();
     if (!this.#sessions.has(session)) {
@@ -3413,6 +3447,10 @@ export class EngineRuntime {
       if (command === "settings:clear-site-data") {
         await this.clearSiteData();
         return freezeSettingsPageState(this, "site-data-cleared");
+      }
+      if (command === "settings:revoke-certificate-exception") {
+        this.revokeCertificateException(request.value);
+        return freezeSettingsPageState(this, "certificate-exception-revoked");
       }
       throw new TypeError(`Unsupported settings command: ${command}`);
     }
@@ -5346,7 +5384,7 @@ export class EngineSession {
     });
   }
 
-  reload() {
+  reload({bypassCache = false} = {}) {
     this.#assertOpen();
     if (this.#state.pendingURL !== null) {
       return this.open(this.#state.pendingURL);
@@ -5355,7 +5393,9 @@ export class EngineSession {
       return this.restore();
     }
     return this.#performCoreNavigation("reload", null, () => {
-      this.#browser.reload();
+      this.#browser.reload(bypassCache
+        ? Ci.nsIWebNavigation.LOAD_FLAGS_BYPASS_CACHE | Ci.nsIWebNavigation.LOAD_FLAGS_BYPASS_PROXY
+        : undefined);
     });
   }
 

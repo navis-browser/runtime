@@ -109,7 +109,7 @@ Public state and operations:
 
 - `id`, `state`, and `view`;
 - `open(uri, { defer? })` and `close()`;
-- `loadUri(uri)`, `goBack()`, `goForward()`, `reload()`, and `stop()`;
+- `loadUri(uri)`, `goBack()`, `goForward()`, `reload({bypassCache = false} = {})`, and `stop()`;
 - `fillCredential(id)` for an ID currently projected to that Session;
 - `restore()` after a content-process crash;
 - `executeContextMenuCommand(requestId, command)` and `dismissContextMenu(requestId)` for the current short-lived menu request;
@@ -251,6 +251,15 @@ Desktop Platform supplies the localized native-prompt reason once per Runtime th
 Each profile stores only a random key identifier and ciphertext in `navis.sqlite`. The corresponding encryption key is generated and retained by Gecko's `nsIOSKeyStore`: macOS Keychain, Windows Credential Manager, and libsecret with Gecko's NSS key-store fallback on GTK. Profiles never share a key label, so clearing one cannot invalidate another. If a populated profile's key is missing, Navis fails closed instead of silently generating a new key over unreadable rows.
 
 `clearSiteData()` composes the retained Cookie, Quota/Service Worker, Reporting, HSTS, authentication, storage-permission and related security-state cleaners. It deliberately does not call upstream aggregate flags whose Push, EME or Cookie Banner cleaners belong to capability graphs excluded from Navis. Any retained cleaner failure rejects the operation for product UI.
+
+`runtime.getCertificateExceptionState(session)` returns a frozen `{available, navigationId}` descriptor, with `hostPort`, `fingerprint`, `temporary` and `sharedWithRegularBrowsing` when the fully loaded authenticated HTTPS connection actually used a native certificate override. `runtime.revokeCertificateExceptionForSession(session, {navigationId, fingerprint, sharedWithRegularBrowsing})` revalidates the owned Session, navigation, certificate and private/normal sharing before removing the matching native exception and reloading through Core with cache/proxy bypass. Foreign Sessions, changed navigation/certificates and changed sharing scope reject without mutation. Failed, pending, HTTP, internal and unaccepted connections do not offer this action.
+
+A private connection can inherit a normal-browsing exception under Gecko's native lookup rules. Its descriptor explicitly marks that sharing. Revoking this connection removes matching normal fallback and private records for the same host/port/certificate, so the next load cannot silently fall back to the same exception. A different certificate, another port and unrelated sites remain untouched. The caller must explain the shared normal-browsing effect before submitting the descriptor. Native principals, origin attributes, certificates and override objects stay private.
+
+`runtime.getCertificateExceptions()` returns a frozen array of frozen `{id, hostPort, fingerprint}` entries from Gecko's current normal-browsing exception inventory. Private entries are omitted; enumeration does not claim permanence because the native inventory includes temporary normal entries without a persistence flag. IDs are opaque offers bound to this Runtime's snapshot. `runtime.revokeCertificateException(id)` rejects unoffered, removed or fingerprint-replaced entries and removes only the offered native record. Settings uses its authenticated `settings:revoke-certificate-exception` command; it refreshes the list and instructs the user to reload affected pages. Native removal owns persistence and TLS-session/connection invalidation. Cookies, history and trusted roots are independent of these operations. `clearSiteData()` does not clear certificate exceptions.
+
+`Session.reload({bypassCache: true})` retains the Core navigation transaction and asks the native backend to bypass both cache and proxy. The default retains ordinary reload behavior.
+
 
 ## `ContentDelegate`
 

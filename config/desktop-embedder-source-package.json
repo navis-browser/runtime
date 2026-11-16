@@ -169,6 +169,10 @@
       "role": "offline-certificate-resource-generator"
     },
     {
+      "path": "tests/certificate-exceptions.mjs",
+      "role": "native-certificate-exception-revocation-regression"
+    },
+    {
       "path": "tests/address-display.mjs",
       "role": "address-display-regression"
     },

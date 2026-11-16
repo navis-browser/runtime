@@ -6,6 +6,7 @@ EXTRA_JS_MODULES += [
     "CertificateSecurity.sys.mjs",
     "CertificateSecurityData.sys.mjs",
     "DesktopAddressInput.sys.mjs",
+    "DesktopCertificateExceptions.sys.mjs",
     "DesktopCleanLinks.sys.mjs",
     "DesktopDocuments.sys.mjs",
     "DesktopDownloadPreferences.sys.mjs",
