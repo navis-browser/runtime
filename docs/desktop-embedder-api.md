@@ -132,6 +132,7 @@ Its navigation projection contains:
 - `navigationRevision`, a monotonically increasing revision of the normalized Core navigation snapshot;
 - `url`, `title`, `baseDomain`, and `loading`; `baseDomain` is the HTTP(S) registrable domain (with a safe host fallback) or a bounded scheme identity for internal/non-Web pages;
 - `security`, one of `unknown`, `insecure`, `broken`, or `secure`;
+- `identity` and `identityKey`, immutable navigation identity facts authenticated by the backend. The `web` identity uses an empty key for ordinary pages, `local-page` for authenticated HTTP(S) loopback, or `local-file` for a loaded file document with a file content principal authorized to load it or the exact built-in PDF viewer principal. These local presentation identities do not change TLS facts or document permissions;
 - `canGoBack` and `canGoForward`; and
 - `failureCode`, an unsigned Gecko result code for a failed navigation or `null`.
 
@@ -260,6 +261,7 @@ A private connection can inherit a normal-browsing exception under Gecko's nativ
 
 `Session.reload({bypassCache: true})` retains the Core navigation transaction and asks the native backend to bypass both cache and proxy. The default retains ordinary reload behavior.
 
+The desktop command-line handler forwards `--url` and positional local-file/web-address arguments to an existing window through native external new-tab delivery. Initial launch consumes the same URI reader before normal session restoration; it does not launch a second Runtime or replace the Profile. Native command-line resolution preserves relative paths, Unicode and spaces without shell interpolation. External forwarding allows only HTTP, HTTPS and file URIs; privileged application/resource/script/data schemes are rejected. A launch without addresses retains ordinary window activation.
 
 ## `ContentDelegate`
 
@@ -292,6 +294,7 @@ session.setContextMenuDelegate({
 The content actor retains the target privately. The product chooses an offered and enabled item through `executeContextMenuCommand()` or closes the request through `dismissContextMenu()`. A newer menu, navigation, crash, browser/View replacement or Session close invalidates the old request; stale IDs and disabled/unoffered commands return `false`. `onDismissed()` is optional and contains only `id`, `sessionId` and a bounded reason. DOM targets, actors, browsing contexts, principals and clipboard services never cross this public contract. Spell replacement follows the same token and navigation checks and executes in the originating content process through Gecko's editor.
 
 Address commands use the URL captured when the menu opened and the originating document. Hiding, removing or adopting the original element does not invalidate an offered Open in New Tab or Copy Address command. Element mutations still require the live target in its original document. A browser-owned context menu retains the page's mouse/pointer hover for its entire open lifetime, including movement outside the popup back over content. Closing or cancelling releases deferred exits before restoring the latest real pointer target, including its precise cross-process subframe, and requesting native pointer hit testing. A later real exit discards an obsolete move; synthetic moves cannot replace the held physical position. Other chrome windows and ordinary page input remain unaffected.
+`resolveAddressInput(value)` classifies explicit `file:` URLs as navigation, including readable Unicode, spaces and directory addresses. The same classifier serves clipboard navigation and Android address resolution. File URLs never become ordinary search submissions or remote suggestions. Gecko retains native file loading, missing-file errors, origin restrictions and platform access checks; address entry grants no additional file-to-web privileges. Privileged resource, script and data schemes remain unavailable through this input boundary.
 
 `formatAddressForDisplay(value)` returns a plain, readable URL string using Gecko's safe IDN display and lossless URL-bar decoding. Reserved escaped delimiters, literal percent sequences and dangerous invisible/control characters retain their encoding. It does not change `session.state.url` or navigation input. `copyAddressLink(value)` copies a canonical encoded HTTP(S) URL and applies the current Clean Links policy. Platform uses the original Session URL when copying or cutting the entire unmodified displayed address; partial selections and user-edited text retain ordinary text-copy behavior, with the existing full-URL Clean Links policy still applicable to edited HTTP(S) addresses.
 

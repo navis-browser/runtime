@@ -30,6 +30,10 @@ assert.equal(service.legacy, legacy);
 assert.equal((await query("default", {id: "changed"})).defaultProviderId, "changed");
 assert.deepEqual(await query("resolve", {query: "localhost:8000", forceSearch: false}), {url: "http://localhost:8000"});
 assert.equal(submissions.length, 0);
+for (const url of ["file:///storage/emulated/0/Documents/report.pdf", "file:///storage/emulated/0/中文 file.html"]) {
+  assert.deepEqual(await query("resolve", {query: url, forceSearch: false}), {url});
+}
+assert.equal(submissions.length, 0, "Explicit file URLs navigate without search submission");
 await query("resolve", {query: "search terms", forceSearch: false});
 assert.equal(submissions.at(-1).query, "search terms");
 browser.privateMode = true;

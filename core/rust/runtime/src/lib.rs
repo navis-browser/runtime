@@ -223,7 +223,7 @@ fn validate_navigation_identity(
             }
         }
         NavigationIdentity::Web => {
-            if !identity_key.is_empty() && identity_key != "local-page" {
+            if !matches!(identity_key, "" | "local-page" | "local-file") {
                 return Err(CoreError::InvalidArgument);
             }
         }
@@ -1412,30 +1412,40 @@ mod tests {
         );
         assert_eq!(runtime.navigation_snapshot(session).unwrap(), authenticated);
 
-        let local_navigation = runtime
-            .begin_navigation(session, NavigationCommand::Load, Some("http://127.0.0.1/"))
-            .unwrap();
-        assert!(runtime
-            .set_navigation_identity(
-                session,
-                local_navigation,
-                NavigationIdentity::Web,
-                "local-page",
-            )
-            .unwrap());
-        let local = runtime.navigation_snapshot(session).unwrap();
-        assert_eq!(local.identity, NavigationIdentity::Web);
-        assert_eq!(local.identity_key, "local-page");
-        assert_eq!(
-            runtime.set_navigation_identity(
-                session,
-                local_navigation,
-                NavigationIdentity::Web,
-                "localhost",
-            ),
-            Err(CoreError::InvalidArgument)
-        );
-        assert_eq!(runtime.navigation_snapshot(session).unwrap(), local);
+        for local_key in ["local-page", "local-file"] {
+            let local_navigation = runtime
+                .begin_navigation(session, NavigationCommand::Load, Some("http://127.0.0.1/"))
+                .unwrap();
+            assert!(runtime
+                .set_navigation_identity(
+                    session,
+                    local_navigation,
+                    NavigationIdentity::Web,
+                    local_key,
+                )
+                .unwrap());
+            assert!(!runtime
+                .set_navigation_identity(
+                    session,
+                    local_navigation,
+                    NavigationIdentity::Web,
+                    local_key
+                )
+                .unwrap());
+            let local = runtime.navigation_snapshot(session).unwrap();
+            assert_eq!(local.identity, NavigationIdentity::Web);
+            assert_eq!(local.identity_key, local_key);
+            assert_eq!(
+                runtime.set_navigation_identity(
+                    session,
+                    local_navigation,
+                    NavigationIdentity::Web,
+                    "localhost",
+                ),
+                Err(CoreError::InvalidArgument)
+            );
+            assert_eq!(runtime.navigation_snapshot(session).unwrap(), local);
+        }
 
         let next = runtime
             .begin_navigation(

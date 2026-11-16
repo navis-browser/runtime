@@ -8,6 +8,7 @@ EXTRA_JS_MODULES += [
     "DesktopAddressInput.sys.mjs",
     "DesktopCertificateExceptions.sys.mjs",
     "DesktopCleanLinks.sys.mjs",
+    "DesktopCommandLine.sys.mjs",
     "DesktopDocuments.sys.mjs",
     "DesktopDownloadPreferences.sys.mjs",
     "DesktopEngine.sys.mjs",

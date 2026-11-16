@@ -27,6 +27,7 @@ const COPYABLE_PROTOCOLS = new Set([
   "tel:",
 ]);
 const SUPPORTED_DOCUMENT_SCHEMES = new Set([
+  "file",
   "http",
   "https",
   "moz-extension",

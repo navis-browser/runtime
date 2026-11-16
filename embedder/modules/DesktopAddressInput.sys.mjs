@@ -17,6 +17,7 @@ const PROVIDERS_BY_ID = new Map(
 
 const ADDRESSABLE_SCHEMES = new Set([
   "about",
+  "file",
   "http",
   "https",
   "moz-extension",

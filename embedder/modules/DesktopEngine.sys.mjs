@@ -7,6 +7,7 @@ import { bindDesktopDocuments } from "resource://gre/modules/DesktopDocuments.sy
 import { getDesktopPrinting } from "resource://gre/modules/DesktopPrinting.sys.mjs";
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { DesktopCertificateExceptions } from "resource://gre/modules/DesktopCertificateExceptions.sys.mjs";
+import { readDesktopCommandLineURIs } from "resource://gre/modules/DesktopCommandLine.sys.mjs";
 import { permissionFrames, permissionOrigins, resolvePermissionOrigin, stopPermissionMedia }
   from "resource://gre/modules/SitePermissionOrigins.sys.mjs";
 import { permissionDecisions, normalizePermissionResponse } from "resource://gre/modules/DesktopPermissionPolicy.sys.mjs";
@@ -1237,6 +1238,28 @@ function authenticatedNavigationIdentity(browser) {
       key: "local-page",
     });
   }
+
+  try {
+    // PDF.js retains the source document URI but uses its packaged viewer principal.
+    const principalURI = principal.URI;
+    if (
+      documentURI.schemeIs("file") &&
+      principal.isContentPrincipal &&
+      !principal.isSystemPrincipal &&
+      !principal.addonId &&
+      (principalURI?.schemeIs("file") ||
+        principalURI?.spec === "resource://pdf.js/web/viewer.html")
+    ) {
+      if (principalURI.schemeIs("file")) {
+        // Linked file documents may retain an authorized principal from their source.
+        principal.checkMayLoad(documentURI, false);
+      }
+      return Object.freeze({
+        id: CORE_NAVIGATION_IDENTITY_IDS.web,
+        key: "local-file",
+      });
+    }
+  } catch {}
 
   try {
     const policy = principal.addonPolicy;
@@ -3695,10 +3718,7 @@ export class EngineRuntime {
       const commandLine = ownerWindow.arguments?.[0]?.QueryInterface(
         Ci.nsICommandLine,
       );
-      let argument;
-      while ((argument = commandLine?.handleFlagWithParam("url", false))) {
-        uris.push(commandLine.resolveURI(argument).spec);
-      }
+      if (commandLine) uris.push(...readDesktopCommandLineURIs(commandLine).map(uri => uri.spec));
     } catch (error) {
       console.error("Desktop embedder could not read startup URLs", error);
     }

@@ -1217,54 +1217,55 @@ mod tests {
                 .unwrap(),
                 content_url
             );
-            let local_page_key = "local-page";
-            assert_eq!(
-                navis_core_runtime_set_navigation_identity(
-                    runtime,
-                    session,
-                    content_navigation,
-                    1,
-                    local_page_key.as_ptr(),
-                    local_page_key.len(),
-                    &mut changed,
-                ),
-                NavisCoreStatus::Ok
-            );
-            assert!(changed);
-            changed = false;
-            let invalid_web_key = "localhost";
-            assert_eq!(
-                navis_core_runtime_set_navigation_identity(
-                    runtime,
-                    session,
-                    content_navigation,
-                    1,
-                    invalid_web_key.as_ptr(),
-                    invalid_web_key.len(),
-                    &mut changed,
-                ),
-                NavisCoreStatus::InvalidArgument
-            );
-            assert!(!changed);
-            let mut local_snapshot = std::mem::MaybeUninit::uninit();
-            assert_eq!(
-                navis_core_runtime_navigation_snapshot(
-                    runtime,
-                    session,
-                    local_snapshot.as_mut_ptr(),
-                ),
-                NavisCoreStatus::Ok
-            );
-            let local_snapshot = local_snapshot.assume_init();
-            assert_eq!(local_snapshot.identity, 1);
-            assert_eq!(
-                str::from_utf8(slice::from_raw_parts(
-                    local_snapshot.identity_key,
-                    local_snapshot.identity_key_length,
-                ))
-                .unwrap(),
-                local_page_key
-            );
+            for local_key in ["local-page", "local-file"] {
+                assert_eq!(
+                    navis_core_runtime_set_navigation_identity(
+                        runtime,
+                        session,
+                        content_navigation,
+                        1,
+                        local_key.as_ptr(),
+                        local_key.len(),
+                        &mut changed,
+                    ),
+                    NavisCoreStatus::Ok
+                );
+                assert!(changed);
+                changed = false;
+                let invalid_web_key = "localhost";
+                assert_eq!(
+                    navis_core_runtime_set_navigation_identity(
+                        runtime,
+                        session,
+                        content_navigation,
+                        1,
+                        invalid_web_key.as_ptr(),
+                        invalid_web_key.len(),
+                        &mut changed,
+                    ),
+                    NavisCoreStatus::InvalidArgument
+                );
+                assert!(!changed);
+                let mut local_snapshot = std::mem::MaybeUninit::uninit();
+                assert_eq!(
+                    navis_core_runtime_navigation_snapshot(
+                        runtime,
+                        session,
+                        local_snapshot.as_mut_ptr(),
+                    ),
+                    NavisCoreStatus::Ok
+                );
+                let local_snapshot = local_snapshot.assume_init();
+                assert_eq!(local_snapshot.identity, 1);
+                assert_eq!(
+                    str::from_utf8(slice::from_raw_parts(
+                        local_snapshot.identity_key,
+                        local_snapshot.identity_key_length,
+                    ))
+                    .unwrap(),
+                    local_key
+                );
+            }
 
             assert_eq!(
                 navis_core_runtime_navigation_snapshot(runtime, session, ptr::null_mut()),

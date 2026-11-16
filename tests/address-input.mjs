@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 
 import {
   DESKTOP_SEARCH_PROVIDERS,
+  classifyAddressInput,
   resolveDesktopAddressInput,
 } from "../embedder/modules/DesktopAddressInput.sys.mjs";
 
@@ -27,6 +28,14 @@ const cases = [
   ["example.com/a", "google", "url", "https://example.com/a"],
   ["localhost.evil", "google", "url", "https://localhost.evil"],
   ["navis://settings/", "google", "url", "navis://settings/"],
+  ["file:///tmp/document.html", "google", "url", "file:///tmp/document.html"],
+  ["file:///tmp/中文 file.html", "google", "url", "file:///tmp/中文 file.html"],
+  ["file:///tmp/%E4%B8%AD%E6%96%87%20file.html", "google", "url", "file:///tmp/%E4%B8%AD%E6%96%87%20file.html"],
+  ["file:///tmp/", "google", "url", "file:///tmp/"],
+  ["file:///", "google", "url", "file:///"],
+  ["FILE:///tmp/document.html#section", "google", "url", "FILE:///tmp/document.html#section"],
+  ["file:///C:/Users/Owner/My%20Documents/document.pdf", "google", "url", "file:///C:/Users/Owner/My%20Documents/document.pdf"],
+  ["file://server/share/document.html", "google", "url", "file://server/share/document.html"],
   [
     "Navis browser",
     "google",
@@ -54,6 +63,9 @@ for (const [input, provider, kind, url] of cases) {
   assert.equal(resolved.kind, kind, input);
   assert.equal(resolved.url, url, input);
   assert.ok(Object.isFrozen(resolved), input);
+  if (kind === "url") {
+    assert.deepEqual(classifyAddressInput(input), {kind: "url", providerId: "", url});
+  }
 }
 
 assert.throws(() => resolveDesktopAddressInput(null, "google"), TypeError);
@@ -65,7 +77,6 @@ assert.throws(
 for (const address of [
   "javascript:alert(1)",
   "data:text/html,unsafe",
-  "file:///etc/passwd",
   "chrome://global/content/",
   "resource://gre/modules/",
 ]) {
@@ -81,6 +92,9 @@ for (const address of [
   "https://example.com:70000",
   "http://",
   "navis://[invalid",
+  "file://[invalid/path",
+  "file://localhost:8080/path",
+  "file://owner:password@localhost/path",
 ]) {
   assert.throws(
     () => resolveDesktopAddressInput(address, "google"),

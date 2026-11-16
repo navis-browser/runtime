@@ -5,6 +5,7 @@ From a standalone Runtime checkout, select the check relevant to the change:
 ```sh
 node tests/address-input.mjs
 node tests/address-display.mjs
+node --test tests/navigation-identity.mjs
 node tests/desktop-locale.mjs
 node tests/desktop-permission-policy.mjs
 node tests/desktop-site-permissions.mjs
@@ -54,8 +55,8 @@ node tests/android-documents.mjs
 
 These deterministic checks cover authenticated viewer/save authority, blob/original addresses, embedded download sandboxing, stale-document denial, print-host ownership/modal rollback and private Android print lease cancellation. They do not prove PDF rendering or native printers. Required packaged-runtime checks include local/HTTP/ranged/encrypted/malformed PDFs, viewer find/navigation/accessibility, form and annotation edited-file save/reopen, print events, cancellation, ordinary/private isolation and native Save as PDF. Desktop tests must exercise the real preview/settings host; Android must exercise content-provider grants and the system spooler on a device. Keep failed attempts, build/package identities and human appearance/device acceptance separate.
 
-## Certificate exceptions
+## Certificate exceptions and external desktop openings
 
-Run `node --test tests/certificate-exceptions.mjs` for the production native-service adapter and Runtime ownership/reload paths. The certificate suite checks immutable projections, normal/private fallback, other-host/port preservation, stale navigation/certificate/scope, foreign Sessions, forged management IDs and native failures. Product controls are exercised by the sibling Navis `tests/certificate-exception-controls.mjs` and Platform `tests/certificate-exception-controls.mjs`.
+Run `node --test tests/certificate-exceptions.mjs tests/desktop-command-line.mjs` for the production native-service adapter and Runtime ownership/reload paths. The certificate suite checks immutable projections, normal/private fallback, other-host/port preservation, stale navigation/certificate/scope, foreign Sessions, forged management IDs and native failures. The command-line suite checks shared initial/remote file resolution, native external-tab delivery, repeated activation and privileged-scheme rejection. Product controls are exercised by the sibling Navis `tests/certificate-exception-controls.mjs` and Platform `tests/certificate-exception-controls.mjs`.
 
-Native desktop evidence must accept a controlled certificate through the actual warning button without WebDriver's insecure-certificate bypass, revoke through site information and Settings, and observe fresh validation and the exact original error. Verify unrelated exceptions, normal persistence and private cleanup separately. Source mocks alone do not establish native TLS behavior.
+Native desktop evidence must accept a controlled certificate through the actual warning button without WebDriver's insecure-certificate bypass, revoke through site information and Settings, and observe fresh validation and the exact original error. Verify unrelated exceptions, normal persistence and private cleanup separately. An external-opening regression sends a second real command line to an already-running disposable Profile, checks that Unicode/space-containing HTML file paths reach new tabs while the main PID stays unchanged, and verifies initial-launch file loading separately. Source mocks alone do not establish native command-line or TLS behavior.

@@ -173,8 +173,16 @@
       "role": "native-certificate-exception-revocation-regression"
     },
     {
+      "path": "tests/desktop-command-line.mjs",
+      "role": "external-file-and-url-delivery-regression"
+    },
+    {
       "path": "tests/address-display.mjs",
       "role": "address-display-regression"
+    },
+    {
+      "path": "tests/navigation-identity.mjs",
+      "role": "authenticated-navigation-identity-regression"
     },
     {
       "path": "tests/pdf-document-boundary.mjs",
