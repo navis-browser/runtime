@@ -18,6 +18,7 @@ import {
   classifyAddressInput,
   decodeDesktopAddressForDisplay,
   projectSelectionSearch,
+  selectedTextURL,
 } from "resource://gre/modules/DesktopAddressInput.sys.mjs";
 import { NavisSearchService } from "resource://gre/modules/NavisSearchService.sys.mjs";
 import { rankLocalSuggestions } from "resource://gre/modules/NavisSuggestionPolicy.sys.mjs";
@@ -241,6 +242,7 @@ const CONDITIONAL_WEB_AUTHN_ACTIONS = Object.freeze({
 const DEFAULT_WEB_AUTHN_ACTIONS = Object.freeze(["cancel"]);
 const CONTEXT_MENU_COMMAND_GROUPS = Object.freeze({
   "open-link-new-tab": "link",
+  "open-selection-new-tab": "selection",
   "copy-link-address": "link",
   "open-image-new-tab": "image",
   "copy-image-address": "image",
@@ -2366,6 +2368,23 @@ export class EngineRuntime {
     await this.#searchReady;
     if (signal?.aborted || this.#closed || !this.#sessions.has(session)) return Object.freeze([]);
     return NavisSearchService.suggestions(value, {privateMode: session.state.private, signal});
+  }
+
+  selectedTextURL(text) {
+    this.#assertOpen();
+    return selectedTextURL(text);
+  }
+
+  openSelectedText(session, text) {
+    this.#assertOpen();
+    this.#assertOwnedSession(session);
+    const url = selectedTextURL(text);
+    if (!url) return false;
+    const browser = session[GET_BROWSER]();
+    return Boolean(this[OPEN_FROM_GECKO]({ownerWindow: browser.ownerGlobal,
+      uri: Services.io.newURI(url), where: Ci.nsIBrowserDOMWindow.OPEN_NEWTAB_FOREGROUND,
+      flags: 0, openerBrowser: browser,
+      triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal()}));
   }
 
   searchSelectedText(session, text, providerId = this.defaultSearchProvider) {

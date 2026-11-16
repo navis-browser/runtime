@@ -153,6 +153,18 @@
       "role": "context-menu-regression"
     },
     {
+      "path": "tests/fixtures/selection-url-environment.mjs",
+      "role": "selection-url-regression-fixture"
+    },
+    {
+      "path": "tests/selection-url-policy.mjs",
+      "role": "selection-url-regression"
+    },
+    {
+      "path": "tests/test_embedder_source_package.py",
+      "role": "source-package-regression"
+    },
+    {
       "path": "tests/context-menu-hover.cpp",
       "role": "context-menu-regression"
     },

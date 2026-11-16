@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { selectedTextURL } from "resource://gre/modules/DesktopAddressInput.sys.mjs";
 import { E10SUtils } from "resource://gre/modules/E10SUtils.sys.mjs";
 import { ContentDOMReference } from "resource://gre/modules/ContentDOMReference.sys.mjs";
 import {
@@ -16,6 +17,7 @@ const MAX_SPELL_SUGGESTION_LENGTH = 128;
 const OPENABLE_PROTOCOLS = new Set(["http:", "https:", "blob:"]);
 const ADDRESS_OPEN_COMMANDS = new Set([
   "open-link-new-tab",
+  "open-selection-new-tab",
   "open-image-new-tab",
   "open-media-new-tab",
 ]);
@@ -106,6 +108,7 @@ export class DesktopContextMenuChild extends JSWindowActorChild {
       document.baseURI,
     );
     const hasSelection = Boolean(selectedText);
+    const selectionUrl = !linkUrl ? selectedTextURL(selectedText, {password, hasSelection}) : null;
 
     this.#clear(this.#token);
     const token = ++this.#token;
@@ -128,6 +131,7 @@ export class DesktopContextMenuChild extends JSWindowActorChild {
     this.#spellChecker = spellcheck.checker;
     const items = [
       ...this.#targetItems({ linkUrl, imageUrl, mediaUrl, media }),
+      ...(selectionUrl ? [command("open-selection-new-tab", "selection")] : []),
       ...spellcheck.items,
       ...this.#editItems(document, editable, hasSelection),
       command("inspect-element", "developer"),
@@ -138,6 +142,7 @@ export class DesktopContextMenuChild extends JSWindowActorChild {
       linkUrl: linkUrl?.href || "",
       imageUrl: imageUrl?.href || "",
       mediaUrl: mediaUrl?.href || "",
+      selectionUrl: selectionUrl || "",
       spellSuggestions: Object.freeze(spellcheck.suggestions),
     });
 
@@ -363,6 +368,9 @@ export class DesktopContextMenuChild extends JSWindowActorChild {
       return;
     }
     switch (commandId) {
+      case "open-selection-new-tab":
+        this.#openInNewTab(document, values.selectionUrl);
+        break;
       case "open-link-new-tab":
         this.#openInNewTab(document, values.linkUrl);
         break;

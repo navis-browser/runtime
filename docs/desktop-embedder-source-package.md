@@ -8,6 +8,7 @@ Run from this Runtime checkout (or the extracted Runtime source archive):
 python3 scripts/package-embedder-source.py --check
 python3 scripts/package-embedder-source.py --output /path/to/source.tar.xz
 python3 scripts/package-embedder-source.py --verify /path/to/source.tar.xz
+python3 -m unittest discover -s tests -p test_embedder_source_package.py
 ```
 
 The explicit definition selects desktop Runtime sources, pins, semantic ports, API fixtures and these public contracts. No sibling Navis/Platform or private work directory is read. Android source remains in the Runtime repository; this desktop embedder archive is not an Android SDK.

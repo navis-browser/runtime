@@ -34,6 +34,35 @@ export function projectSelectionSearch({text, password, hasSelection}, provider)
     excerpt: display.slice(0, 40).join("") + (display.length > 40 ? "…" : "")});
 }
 
+// Selection recognition is separate from omnibox search/fixup policy. Reuse
+// the existing classifier, WHATWG URL's IDN parser and Gecko's URL heuristics;
+// never turn a rejected selection into a search or perform a network probe.
+export function selectedTextURL(text, {password = false, hasSelection = true} = {}) {
+  if (password || !hasSelection || typeof text !== "string" || text.length > 8192) return null;
+  const candidate = text.trim();
+  if (!candidate || /[\s\p{Control}]/u.test(candidate)) return null;
+  try {
+    const classified = classifyAddressInput(candidate);
+    if (classified.kind !== "url") return null;
+    const parsed = new URL(classified.url);
+    if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname ||
+        parsed.username || parsed.password) return null;
+    const {UrlUtils} = ChromeUtils.importESModule("resource://gre/modules/UrlUtils.sys.mjs");
+    // The upstream origin heuristic expects ASCII hostnames. Localhost is an
+    // explicit Navis address, independent of Firefox's remembered-domain list.
+    const explicit = /^https?:\/\//iu.test(candidate);
+    const local = parsed.hostname === "localhost" || parsed.hostname.endsWith(".localhost");
+    const heuristic = explicit || local || parsed.hostname.startsWith("[") ? parsed.href
+      : parsed.host + parsed.pathname + parsed.search + parsed.hash;
+    if (!UrlUtils.looksLikeUrl(heuristic, {requirePath: false, validateOrigin: true})) return null;
+    const uri = Services.uriFixup.getFixupURIInfo(parsed.href, 0).preferredURI;
+    return uri && ["http", "https"].includes(uri.scheme) && uri.host && !uri.userPass
+      ? uri.spec : null;
+  } catch {
+    return null;
+  }
+}
+
 function validIPv4(value) {
   const octets = value.split(".");
   return (

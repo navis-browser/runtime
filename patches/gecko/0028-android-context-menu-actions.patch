@@ -135,20 +135,31 @@ index 0000000000000000000000000000000000000000..8e0580e8b8ab7bca9e8e7831fc441333
 +  }
 +}
 diff --git a/mobile/shared/actors/ContentDelegateChild.sys.mjs b/mobile/shared/actors/ContentDelegateChild.sys.mjs
-index 8552387bddb39a564e9a8244cf35385183b2710a..4a504217ac04e52b647b4a1011c46700ebb8fbe1 100644
 --- a/mobile/shared/actors/ContentDelegateChild.sys.mjs
 +++ b/mobile/shared/actors/ContentDelegateChild.sys.mjs
-@@ -16,6 +16,85 @@ ChromeUtils.defineESModuleGetters(lazy, {
+@@ -7,6 +7,8 @@
+ const lazy = {};
+
+ ChromeUtils.defineESModuleGetters(lazy, {
++  E10SUtils: "resource://gre/modules/E10SUtils.sys.mjs",
++  selectedTextURL: "resource://gre/modules/DesktopAddressInput.sys.mjs",
+   ManifestObtainer: "resource://gre/modules/ManifestObtainer.sys.mjs",
+   SelectionUtils: "resource://gre/modules/SelectionUtils.sys.mjs",
+   SpellCheckHelper: "resource://gre/modules/InlineSpellChecker.sys.mjs",
+@@ -16,6 +18,103 @@
  const MAX_TEXT_LENGTH = 4096;
- 
+
  export class ContentDelegateChild extends GeckoViewActorChild {
 +  #navisContextTarget = null;
 +  #navisContextToken = 0;
++  #navisContextDocument = null;
++  #navisSelectionURL = null;
 +  #navisContextCommands = new Set();
 +
 +  #navisPageActions(target, editable, hasSelection) {
 +    const actions = [];
 +    const add = (id, enabled = true) => actions.push({ id, enabled });
++    if (this.#navisSelectionURL) add("open-selection-new-tab");
 +    if (this.contentWindow.HTMLMediaElement.isInstance(target)) {
 +      add(target.paused ? "play-media" : "pause-media");
 +      add(target.muted ? "unmute-media" : "mute-media");
@@ -176,6 +187,8 @@ index 8552387bddb39a564e9a8244cf35385183b2710a..4a504217ac04e52b647b4a1011c46700
 +    if (message.name === "NavisAndroid:ContextDismiss") {
 +      if (message.data?.token === this.#navisContextToken) {
 +        this.#navisContextTarget = null;
++        this.#navisContextDocument = null;
++        this.#navisSelectionURL = null;
 +        this.#navisContextCommands.clear();
 +      }
 +      return null;
@@ -185,14 +198,27 @@ index 8552387bddb39a564e9a8244cf35385183b2710a..4a504217ac04e52b647b4a1011c46700
 +    }
 +    const target = this.#navisContextTarget;
 +    const command = message.data?.command;
-+    if (message.data?.token !== this.#navisContextToken || !target?.isConnected ||
-+        target.ownerDocument !== this.contentWindow.document ||
++    const document = this.#navisContextDocument;
++    if (message.data?.token !== this.#navisContextToken || !target ||
++        document !== this.contentWindow.document ||
++        (command !== "open-selection-new-tab" &&
++          (!target.isConnected || target.ownerDocument !== document)) ||
 +        !this.#navisContextCommands.has(command)) {
 +      return { handled: false };
 +    }
++    const selectionURL = this.#navisSelectionURL;
++    this.#navisSelectionURL = null;
++    this.#navisContextDocument = null;
 +    // One action consumes the original target, even if script changes focus.
 +    this.#navisContextTarget = null;
 +    this.#navisContextCommands.clear();
++    if (command === "open-selection-new-tab") {
++      if (!selectionURL) return {handled: false};
++      lazy.E10SUtils.wrapHandlingUserInput(this.contentWindow, true, () => {
++        document.defaultView.open(selectionURL, "_blank", "noopener");
++      });
++      return {handled: true};
++    }
 +    const media = this.contentWindow.HTMLMediaElement.isInstance(target);
 +    if (command.endsWith("-media") || command.endsWith("-media-controls")) {
 +      if (!media) return { handled: false };
@@ -224,19 +250,33 @@ index 8552387bddb39a564e9a8244cf35385183b2710a..4a504217ac04e52b647b4a1011c46700
    notifyParentOfViewportFit() {
      if (this.triggerViewportFitChange) {
        this.contentWindow.cancelIdleCallback(this.triggerViewportFitChange);
-@@ -127,7 +206,7 @@ export class ContentDelegateChild extends GeckoViewActorChild {
- 
+@@ -126,8 +225,21 @@
+     debug`handleEvent: ${aEvent.type}`;
+
      switch (aEvent.type) {
++      case "mozcaretstatechanged": {
++        if (!aEvent.isTrusted || aEvent.collapsed ||
++            !["releasecaret", "taponcaret"].includes(aEvent.reason)) return;
++        const selection = this.contentWindow.getSelection();
++        const target = Services.focus.focusedElement || selection?.focusNode?.parentElement ||
++          this.contentWindow.document.body;
++        if (!target || target.ownerDocument !== this.contentWindow.document) return;
++        // Use the same snapshot/token/command path as a trusted context menu.
++        this.handleEvent({type: "contextmenu", isTrusted: true, defaultPrevented: false,
++          pointerType: "touch", composedTarget: target, screenX: 0, screenY: 0,
++          preventDefault() {}});
++        break;
++      }
        case "contextmenu": {
 -        if (aEvent.defaultPrevented) {
 +        if (!aEvent.isTrusted || aEvent.defaultPrevented) {
            return;
          }
- 
-@@ -154,7 +233,9 @@ export class ContentDelegateChild extends GeckoViewActorChild {
+
+@@ -154,7 +266,9 @@
            return Services.io.newURI(aUri, null, aBaseUri).displaySpec;
          }
- 
+
 -        const node = aEvent.composedTarget;
 +        const node = aEvent.composedTarget?.nodeType === 1
 +          ? aEvent.composedTarget : aEvent.composedTarget?.parentElement;
@@ -244,12 +284,22 @@ index 8552387bddb39a564e9a8244cf35385183b2710a..4a504217ac04e52b647b4a1011c46700
          const baseUri = node.ownerDocument.baseURIObject;
          const uri = createAbsoluteUri(
            baseUri,
+@@ -186,6 +300,9 @@
+         const editable = textControl ? !node.disabled && !node.readOnly
+           : Boolean(node.isContentEditable || node.ownerDocument.designMode === "on");
+         this.#navisContextTarget = node;
++        this.#navisContextDocument = node.ownerDocument;
++        this.#navisSelectionURL = !uri ? lazy.selectedTextURL(selectionText,
++          {password: isPassword, hasSelection: Boolean(selectionText)}) : null;
+         const targetToken = ++this.#navisContextToken;
+         const pageActions = this.#navisPageActions(node, editable, Boolean(selectionText));
+         const ownerDocument = node.ownerDocument;
 diff --git a/mobile/shared/actors/ContentDelegateParent.sys.mjs b/mobile/shared/actors/ContentDelegateParent.sys.mjs
 index bfe51b03138c264bb4d310324eba4280b05eaaf8..fccf087ae78a845aaaff8c8aaf71ff4a273e2ff8 100644
 --- a/mobile/shared/actors/ContentDelegateParent.sys.mjs
 +++ b/mobile/shared/actors/ContentDelegateParent.sys.mjs
 @@ -39,6 +39,7 @@ export class ContentDelegateParent extends GeckoViewActorParent {
- 
+
        case "GeckoView:ContextMenu": {
          if (this.window.navisAndroidContextMenus) {
 +          return this.window.navisAndroidContextMenus.show(aMsg.data, this);
@@ -258,10 +308,9 @@ index bfe51b03138c264bb4d310324eba4280b05eaaf8..fccf087ae78a845aaaff8c8aaf71ff4a
            "GeckoView:ContextMenu",
 diff --git a/mobile/shared/modules/navis/NavisAndroidContextMenus.sys.mjs b/mobile/shared/modules/navis/NavisAndroidContextMenus.sys.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..02edd812455908a9889dd818a495a4ef857c7be4
 --- /dev/null
 +++ b/mobile/shared/modules/navis/NavisAndroidContextMenus.sys.mjs
-@@ -0,0 +1,436 @@
+@@ -0,0 +1,437 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this file,
 + * You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -278,6 +327,7 @@ index 0000000000000000000000000000000000000000..02edd812455908a9889dd818a495a4ef
 +const TOKEN_RE = /^[0-9a-f]{32}$/;
 +const PAGE_COMMAND_PREFIX = "navis-context:";
 +const PAGE_COMMANDS = new Set([
++  "open-selection-new-tab",
 +  "play-media", "pause-media", "mute-media", "unmute-media",
 +  "show-media-controls", "hide-media-controls", "undo", "redo", "cut", "copy", "paste", "select-all",
 +]);
@@ -698,3 +748,14 @@ index 0000000000000000000000000000000000000000..02edd812455908a9889dd818a495a4ef
 +}
 +
 +export { NavisAndroidContextMenus, createNavisAndroidContextMenuBridge };
+diff --git a/mobile/shared/chrome/navis/host.js b/mobile/shared/chrome/navis/host.js
+--- a/mobile/shared/chrome/navis/host.js
++++ b/mobile/shared/chrome/navis/host.js
+@@ -357,6 +357,7 @@
+           "MozDOMFullscreen:Exited": {},
+           "MozDOMFullscreen:Request": {},
+           contextmenu: { capture: false, mozSystemGroup: true },
++          mozcaretstatechanged: { mozSystemGroup: true },
+         },
+       },
+       allFrames: true,

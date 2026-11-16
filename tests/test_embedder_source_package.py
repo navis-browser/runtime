@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import shutil
+import subprocess
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -20,6 +23,25 @@ SPEC.loader.exec_module(PACKAGE)
 
 
 class EmbedderSourcePackageTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "Node.js is required for module resolution")
+    def test_archived_selection_fixture_is_importable(self) -> None:
+        definition, _ = PACKAGE.validate_definition(PACKAGE.DEFAULT_DEFINITION)
+        files = PACKAGE.collect_files(definition)
+        manifest, contents = PACKAGE.prepare_source_manifest(definition, files)
+        with tempfile.TemporaryDirectory() as directory:
+            with tarfile.open(fileobj=io.BytesIO(PACKAGE.build_tar(manifest, contents))) as archive:
+                archive.extractall(directory, filter="data")
+            root = Path(directory) / manifest["archive_root"]
+            # Resolve the fixture with Node's loader, without a sibling checkout
+            # or prepared Gecko tree. Running its exported helper additionally
+            # requires the pinned Gecko sources, as documented for these tests.
+            result = subprocess.run(
+                ["node", "--input-type=module", "--eval",
+                 'await import("./tests/fixtures/selection-url-environment.mjs");'],
+                cwd=root, capture_output=True, text=True, timeout=10,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_standalone_sources_without_siblings(self) -> None:
         definition, _ = PACKAGE.validate_definition(PACKAGE.DEFAULT_DEFINITION)
         original = PACKAGE.collect_files(definition)

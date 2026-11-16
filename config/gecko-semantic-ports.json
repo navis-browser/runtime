@@ -533,7 +533,7 @@
       "order": 27,
       "id": "android-context-menu-actions",
       "patch": "patches/gecko/0028-android-context-menu-actions.patch",
-      "sha256": "75d64dcfde7a1cc79efa9b85e7e23399a05e3871f1994ae098df4e25f6785994",
+      "sha256": "fceceeaf192404759ae0cb494b99d23a1ff021ccfe1fe5a1042c943f73437549",
       "classification": "final-capability-adapter",
       "intent": "Deliver ordinary and extension context actions against the originating trusted content target.",
       "invariants": [

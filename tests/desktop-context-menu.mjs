@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
+import {selectedTextURL} from "../embedder/modules/DesktopAddressInput.sys.mjs";
+import {installSelectionURIFixture} from "./fixtures/selection-url-environment.mjs";
+await installSelectionURIFixture();
 
 async function actorClass(name, globals) {
   const source = await readFile(
@@ -20,6 +23,7 @@ async function actorClass(name, globals) {
 
 const Child = await actorClass("DesktopContextMenuChild", {
   JSWindowActorChild: class {},
+  selectedTextURL,
   E10SUtils: { wrapHandlingUserInput: (_window, _active, run) => run() },
   ContentDOMReference: { get: () => ({}) },
   SpellCheckHelper: { isEditable: () => 0, SPELLCHECKABLE: 1 },
@@ -35,12 +39,12 @@ const Parent = await actorClass("DesktopContextMenuParent", {
   Ci: { nsIClipboardHelper: {} },
 });
 
-async function menu(kind = "link") {
+async function menu(kind = "link", selected = "") {
   const opened = [], edits = [];
   const window = {
     URL,
     open: (...args) => opened.push(args),
-    getSelection: () => ({ isCollapsed: true }),
+    getSelection: () => ({ isCollapsed: !selected, toString: () => selected }),
     HTMLAnchorElement: { isInstance: node => node?.kind === "link" },
     HTMLAreaElement: { isInstance: () => false },
     HTMLImageElement: { isInstance: node => node?.kind === "image" },
@@ -94,7 +98,7 @@ async function menu(kind = "link") {
   const token = shown[0].token;
   return {
     child, parent, target, document, window, opened, edits, shown, childResults,
-    show, token,
+    show, token, select: value => { selected = value; },
     execute: command => parent.execute(token, command),
   };
 }
@@ -182,4 +186,31 @@ test("disabled editing commands remain rejected", async () => {
   f.execute("undo");
   assert.equal(f.childResults.at(-1), false);
   assert.deepEqual(f.edits, []);
+});
+
+for (const change of ["selection", "hidden", "removed", "adopted"]) {
+  test(`selected URL snapshot survives ${change}`, async () => {
+    const f = await menu("editable", "https://example.com/" + "x".repeat(5000));
+    const expected = "https://example.com/" + "x".repeat(5000);
+    f.select("https://changed.example/");
+    if (change === "hidden") f.target.hidden = true;
+    if (change === "removed") f.target.isConnected = false;
+    if (change === "adopted") f.target.ownerDocument = {};
+    assert.equal(f.execute("open-selection-new-tab"), true);
+    assert.equal(f.childResults.at(-1), true);
+    assert.deepEqual(f.opened, [[expected, "_blank", "noopener"]]);
+    assert.equal(f.execute("open-selection-new-tab"), false);
+  });
+}
+
+test("selected URL refuses stale document, token and an unoffered action", async () => {
+  const f = await menu("editable", "https://example.com/");
+  f.window.document = {};
+  f.execute("open-selection-new-tab");
+  assert.equal(f.childResults.at(-1), false);
+  assert.equal(f.opened.length, 0);
+  const plain = await menu("editable", "alice@example.com");
+  assert.equal(plain.execute("open-selection-new-tab"), false);
+  const link = await menu("link", "https://example.com/");
+  assert.equal(link.execute("open-selection-new-tab"), false, "Real links keep their existing action");
 });
