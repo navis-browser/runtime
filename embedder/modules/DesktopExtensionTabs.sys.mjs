@@ -78,7 +78,8 @@ class DesktopExtensionTab {
   }
 
   get label() {
-    return this.session.state.title || this.session.state.url;
+    const state = this.session.state;
+    return state.pendingURL || state.title || state.url;
   }
 
   get userContextId() {
@@ -288,16 +289,17 @@ class DesktopExtensionTabRegistry extends EventEmitter {
     const tabs = this.#tabsByWindow.get(tab.window);
     const index = tabs?.indexOf(tab) ?? -1;
     const state = tab.session.state;
+    const url = state.pendingURL ?? state.url;
     if (
       !isWindowClosing &&
       !state.private &&
-      /^https?:/iu.test(state.url || "")
+      /^(?:https?|file|navis):/iu.test(url || "")
     ) {
       getDesktopProfileStore()
         .addClosedTab({
           windowId,
           position: Math.max(0, index),
-          url: state.url,
+          url,
           title: state.title,
         })
         .catch(error => {
@@ -466,6 +468,16 @@ class DesktopExtensionTabRegistry extends EventEmitter {
       throw new Error("Navis did not register the created extension tab");
     }
     return tab;
+  }
+
+  moveSession(session, index) {
+    const tab = this.#bySession.get(session);
+    const tabs = this.#tabsByWindow.get(tab?.window);
+    if (!tabs || !Number.isInteger(index)) {
+      throw new TypeError("Tab movement requires a registered Session and index");
+    }
+    tabs.splice(tabs.indexOf(tab), 1);
+    tabs.splice(Math.max(0, Math.min(index, tabs.length)), 0, tab);
   }
 
   updateTab(tab, { active = null, url = null } = {}) {

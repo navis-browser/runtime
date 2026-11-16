@@ -133,6 +133,22 @@
       "role": "initial-window-regression"
     },
     {
+      "path": "tests/profile-history.mjs",
+      "role": "profile-history-regression"
+    },
+    {
+      "path": "tests/closed-tab-restore.mjs",
+      "role": "closed-tab-runtime-regression"
+    },
+    {
+      "path": "tests/session-state-pending.mjs",
+      "role": "pending-session-persistence-regression"
+    },
+    {
+      "path": "tests/deferred-extension-tabs.mjs",
+      "role": "deferred-extension-tab-regression"
+    },
+    {
       "path": "tests/desktop-context-menu.mjs",
       "role": "context-menu-regression"
     },

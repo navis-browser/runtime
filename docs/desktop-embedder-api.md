@@ -51,6 +51,7 @@ Public state and operations:
 - `setCredentialReauthenticationPresentation({ reason, caption })`;
 - `configurePrinting({ ownerWindow, styleSheets? })` supplies bounded packaged presentation styles before a print dialog opens;
 - `loadSessionState()` and `saveSessionState()`;
+- `restoreClosedTab({ view })`;
 - `clearSiteData()`;
 - `measureSessionMemoryUsage(session)`;
 - `getDeveloperToolsState(session)`, `toggleDeveloperTools(session, options?)`, and `closeDeveloperTools(session)`;
@@ -69,6 +70,10 @@ Every Session initially requires an explicit, currently unbound `EngineView`. Re
 Runtime is not an `EventTarget`. Downloads and popup rejections cross the boundary only through their delegates. A Gecko-approved new-window request is delivered through `NavigationDelegate.onSessionCreated()` after the Session's delegate factory and backing remote browser have been installed.
 
 The runtime owns global browser-window integration and Toolkit download observation. It does not own product tabs or toolbar UI.
+
+### Recently closed tabs
+
+`restoreClosedTab({ view })` restores the most recently closed normal tab into an unbound View in a live window owned by this Runtime. It returns a frozen `{ session, index }` result, or `null` for an empty list or a private window. Platform adopts the Session, places it at the recorded index (clamped to the current tab count) and selects it. The shared Profile store serializes selection and consumption with close/forget and extension restore operations; rapid repeated requests restore distinct tabs latest-first, regardless of wall-clock ties or changes. Rejected window/View/native operations leave the closed record available. HTTP(S), local-file and Navis internal tabs, including pending URLs, share the existing bounded 25-record store; private tabs and whole-window teardown never populate it. This restores the saved address, not the closed document's form/scroll or Back/Forward state. Startup restoration and crash recovery remain separate operations.
 
 ### Extension projection
 
@@ -103,7 +108,7 @@ A session owns one browsing lifecycle and its projected state.
 Public state and operations:
 
 - `id`, `state`, and `view`;
-- `open(uri)` and `close()`;
+- `open(uri, { defer? })` and `close()`;
 - `loadUri(uri)`, `goBack()`, `goForward()`, `reload()`, and `stop()`;
 - `fillCredential(id)` for an ID currently projected to that Session;
 - `restore()` after a content-process crash;
@@ -112,6 +117,8 @@ Public state and operations:
 - `setContentDelegate()`, `setContextMenuDelegate()`, `setPermissionDelegate()`, `setPromptDelegate()`, `setMediaDelegate()`, and `setCrashDelegate()`.
 
 Session is not an `EventTarget` and exposes no direct native-prompt response method. State, crash, prompt, and media changes have one product path: their declared delegates.
+
+`open(uri, { defer: true })` prepares an unopened Session's browser host and stable extension-tab identity without starting document navigation. Its normalized restoration intent is projected as `state.pendingURL`; `state.url`, `navigationId` and `loading` remain actual Core navigation facts. Only a Session with `navigationId === 0` may defer. A subsequent `open(uri)` or other navigation starts the document and clears `pendingURL`. Normal `open(uri)` remains eager. Platform may schedule these initial loads, but never fabricates Core state. Pending tabs remain visible to tab management, local tab suggestions and permitted extension queries; closing one records its intended address in recently closed tabs.
 
 `loadUri()` and `restore()` are browser-owned navigations. They retain the system caller needed to enter an exact privileged internal route, while always setting Gecko's `LOAD_FLAGS_DISALLOW_INHERIT_PRINCIPAL`. A Web destination can therefore never inherit authority from the internal or Web document it replaces, and ordinary HTTP(S) channels remain eligible for extension network interception. Gecko-originated content, popup, and extension navigations keep their supplied triggering principal through the private Binding path.
 
@@ -221,6 +228,8 @@ The Desktop Embedder implements Gecko's native `IHistory` boundary and the Fissi
 - `onClear()` clears the delegate-owned product store when the runtime receives an explicit clear request.
 - `setHistoryVisited(uri, visited)` publishes a later store result to every interested content process; `clearHistory()` publishes unvisited state for all URLs held in the fallback session cache after invoking `onClear()`.
 
+The default profile store excludes `navis:` internal pages from browsing history and removes older internal-page history rows and their visits when opening the store. This policy does not remove bookmarks, open/closed tab restoration entries or a Session's own Back/Forward navigation history.
+
 The initial `getVisited` answer is synchronous in E3. A product with an asynchronous store can return its cached answer and call `setHistoryVisited` when durable state arrives. History is process-wide in Gecko, so this delegate is also process-wide; the most recently installed delegate is active. Products should install one owner during startup rather than assigning one per tab.
 
 If no delegate is installed, the native backend still provides session-only visited-link state in memory. `EngineRuntime` normally installs the durable profile delegate during construction; private Session visits and titles are discarded before that store boundary.
@@ -231,7 +240,7 @@ If no delegate is installed, the native backend still provides session-only visi
 
 Bookmarks are frozen plain records with `id`, `parentId`, `type`, `url`, `title`, `position`, `createdAt`, and `updatedAt`. The synthetic `root` folder is not stored as a row. Folder moves reject cycles; sibling positions remain contiguous; deleting a folder recursively deletes its descendants. Platform sees no SQLite or Places object.
 
-`saveSessionState({ sessions, selectedSession })` accepts an ordered nonempty set of live normal Sessions with exactly one selected item. It stores only normalized URLs, order and selection. A private-only set returns `false`, and mixing normal and private Sessions is rejected. `loadSessionState()` returns the frozen stored projection; it never recreates Gecko objects itself.
+`saveSessionState({ sessions, selectedSession })` accepts an ordered nonempty set of live normal Sessions with exactly one selected item. It stores only normalized URLs, order and selection, using `pendingURL` for a deferred initial load and the actual Core URL otherwise. A private-only set returns `false`, and mixing normal and private Sessions is rejected. `loadSessionState()` returns the frozen stored projection; it never recreates Gecko objects itself.
 
 `getWindowState(window)` exposes only the immutable private-mode fact. `openPlatformWindow()` accepts an application-owned `chrome://` URI and asks Gecko to create a normal or private host window. Session private identity is allocated in shared Rust Core, is immutable for the Session lifetime, and must match the host window before a remote browser is created.
 

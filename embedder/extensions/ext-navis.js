@@ -142,6 +142,15 @@
       return this.nativeTab.browser;
     }
 
+    get _url() {
+      return this.nativeTab.session.state.pendingURL ?? super._url;
+    }
+
+    get _uri() {
+      const pendingURL = this.nativeTab.session.state.pendingURL;
+      return pendingURL ? Services.io.newURI(pendingURL) : super._uri;
+    }
+
     get discarded() {
       return false;
     }

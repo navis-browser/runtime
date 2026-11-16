@@ -14,6 +14,7 @@ const MAX_RESTORED_SESSIONS = 128;
 const MAX_CLOSED_SESSIONS = 25;
 const MAX_CREDENTIALS = 2000;
 const CREDENTIAL_KEY_LABEL_PREFIX = "Navis Password Manager";
+const INTERNAL_PAGE_URL = /^navis:/i;
 
 function freezeHistoryEntry(row) {
   return Object.freeze({
@@ -243,6 +244,13 @@ class DesktopProfileStoreImpl extends EventEmitter {
       CREATE INDEX IF NOT EXISTS credentials_origin_updated
       ON credentials(origin, last_used_at DESC, updated_at DESC)
     `);
+    // Older Profiles recorded our custom internal scheme as ordinary visits.
+    // Foreign-key cascading removes their visits too; session/bookmark data is
+    // independent and remains intact. SQLite LIKE also matches scheme casing.
+    await this.#connection.executeCached(
+      "DELETE FROM history_pages WHERE url LIKE :pattern",
+      { pattern: "navis:%" }
+    );
     const rows = await this.#connection.execute(
       "SELECT url FROM history_pages"
     );
@@ -267,7 +275,7 @@ class DesktopProfileStoreImpl extends EventEmitter {
 
   recordVisit(request) {
     const url = checkedString(request?.url, "History URL");
-    if (request.private) {
+    if (request.private || INTERNAL_PAGE_URL.test(url)) {
       return false;
     }
     const visitedAt = Date.now();
@@ -411,6 +419,9 @@ class DesktopProfileStoreImpl extends EventEmitter {
 
   async addHistoryVisit({ url, title = "", visitedAt = Date.now() }) {
     checkedString(url, "History URL");
+    if (INTERNAL_PAGE_URL.test(url)) {
+      throw new TypeError("Navis internal pages cannot be added to browsing history");
+    }
     checkedString(title, "History title", { allowEmpty: true });
     if (!Number.isFinite(visitedAt) || visitedAt < 0) {
       throw new TypeError("History visit time must be a positive timestamp");
@@ -1265,7 +1276,7 @@ class DesktopProfileStoreImpl extends EventEmitter {
         await connection.executeCached(
           `DELETE FROM closed_tabs WHERE id IN (
              SELECT id FROM closed_tabs
-             ORDER BY closed_at DESC, id DESC
+             ORDER BY rowid DESC
              LIMIT -1 OFFSET :limit
            )`,
           { limit: MAX_CLOSED_SESSIONS }
@@ -1294,7 +1305,7 @@ class DesktopProfileStoreImpl extends EventEmitter {
     await this.#writeTail;
     const rows = await this.#connection.executeCached(
       `SELECT id, window_id, position, url, title, closed_at
-       FROM closed_tabs ORDER BY closed_at DESC, id DESC LIMIT :limit`,
+       FROM closed_tabs ORDER BY rowid DESC LIMIT :limit`,
       { limit }
     );
     return Object.freeze(rows.map(freezeClosedTab));
@@ -1321,6 +1332,38 @@ class DesktopProfileStoreImpl extends EventEmitter {
       this.emit("closed-session-changed", record);
     }
     return record;
+  }
+
+  async restoreClosedTab(restore, sessionId = null) {
+    if (typeof restore !== "function") {
+      throw new TypeError("Closed-tab restoration requires a callback");
+    }
+    if (sessionId !== null) {
+      checkedString(sessionId, "Closed session ID", { maximum: 128 });
+    }
+    // Share the write queue with close/forget and extension restore commands.
+    // Select and consume in one operation so repeated shortcuts cannot race.
+    return this.#enqueueWrite(async connection => {
+      const rows = await connection.executeCached(
+        `SELECT id, window_id, position, url, title, closed_at FROM closed_tabs
+         ${sessionId === null ? "ORDER BY rowid DESC LIMIT 1" : "WHERE id = :sessionId"}`,
+        sessionId === null ? undefined : { sessionId }
+      );
+      if (!rows.length) {
+        return null;
+      }
+      const record = freezeClosedTab(rows[0]);
+      const result = restore(record);
+      if (typeof result?.then === "function") {
+        throw new TypeError("Closed-tab restoration must complete synchronously");
+      }
+      await connection.executeCached(
+        "DELETE FROM closed_tabs WHERE id = :sessionId",
+        { sessionId: record.sessionId }
+      );
+      this.emit("closed-session-changed", record);
+      return result;
+    });
   }
 
   async loadSessionState() {

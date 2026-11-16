@@ -2327,7 +2327,7 @@ export class EngineRuntime {
     const tabs = [...this.#sessions].filter(item => item !== session &&
       item.state.private === privateMode && !item.state.closed).slice(0, 100);
     return rankLocalSuggestions(value, [
-      ...tabs.map(item => ({kind: "tab", id: String(item.id), title: item.state.title, url: item.state.url})),
+      ...tabs.map(item => ({kind: "tab", id: String(item.id), title: item.state.title, url: item.state.pendingURL ?? item.state.url})),
       ...bookmarks.map(item => ({...item, kind: "bookmark"})),
       ...history.map(item => ({...item, kind: "history", id: item.url,
         lastVisit: item.lastVisitedAt})),
@@ -3050,6 +3050,40 @@ export class EngineRuntime {
     return this.#profileStore.loadSessionState();
   }
 
+  async restoreClosedTab({ view }) {
+    const checkView = () => {
+      this.#assertOpen();
+      if (!(view instanceof EngineView) || view.session) {
+        throw new TypeError("Closed-tab restoration requires an unbound EngineView");
+      }
+      const ownerWindow = view[GET_VIEW_WINDOW]();
+      const context = this.#windows.get(ownerWindow);
+      if (!context || context.releasing || ownerWindow.closed) {
+        throw new Error("Closed-tab restoration requires a live Runtime window");
+      }
+      return !isPrivateWindow(ownerWindow);
+    };
+    if (!checkView()) {
+      return null;
+    }
+    return this.#profileStore.restoreClosedTab(record => {
+      // The window or View may have been closed/rebound while the store waited.
+      if (!checkView()) {
+        throw new Error("Cannot restore normal tabs into a private window");
+      }
+      const session = this.createSession({ view });
+      try {
+        session.open(record.url);
+        DesktopExtensionTabs.moveSession(session, record.index);
+        return Object.freeze({ session, index: record.index });
+      } catch (error) {
+        DesktopExtensionTabs.unregisterSession(session, true);
+        session.close();
+        throw error;
+      }
+    });
+  }
+
   async saveSessionState({ sessions, selectedSession }) {
     this.#assertOpen();
     if (!Array.isArray(sessions) || !sessions.length) {
@@ -3074,7 +3108,7 @@ export class EngineRuntime {
     }
     await this.#profileStore.saveSessionState(
       normalSessions.map((session) => ({
-        url: normalizeURI(session.state.url).spec,
+        url: normalizeURI(session.state.pendingURL ?? session.state.url).spec,
         selected: session === selectedSession,
       })),
     );
@@ -4970,6 +5004,7 @@ export class EngineSession {
       navigationRevision: navigation.revision,
       navigationId: navigation.navigationId,
       url: navigation.url,
+      pendingURL: null,
       title: navigation.title || DEFAULT_TITLE,
       loading: navigation.loading,
       loadingActivity: navigation.loadingActivity,
@@ -5221,9 +5256,18 @@ export class EngineSession {
     return this;
   }
 
-  open(uri) {
+  open(uri, { defer = false } = {}) {
     if (this.#closed) {
       throw new Error("A closed EngineSession cannot be reopened");
+    }
+    if (defer) {
+      if (this.#state.navigationId !== 0) {
+        throw new Error("Only an unopened EngineSession can defer its first load");
+      }
+      const pendingURL = normalizeURI(uri).spec;
+      this.#patchState({ pendingURL });
+      this[CREATE_BROWSER]({ skipLoad: true });
+      return true;
     }
     if (!this.#browser) {
       // The explicit load below owns the first Core navigation identity.
@@ -5304,6 +5348,9 @@ export class EngineSession {
 
   reload() {
     this.#assertOpen();
+    if (this.#state.pendingURL !== null) {
+      return this.open(this.#state.pendingURL);
+    }
     if (this.#state.crashed) {
       return this.restore();
     }
@@ -5957,6 +6004,7 @@ export class EngineSession {
       navigationRevision: navigation.revision,
       navigationId: navigation.navigationId,
       url: navigation.url,
+      pendingURL: navigation.navigationId ? null : this.#state.pendingURL,
       title: navigation.title || DEFAULT_TITLE,
       loading: navigation.loading,
       loadingActivity: navigation.loadingActivity,

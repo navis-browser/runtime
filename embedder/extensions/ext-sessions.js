@@ -113,34 +113,28 @@
           },
 
           async restore(sessionId) {
-            let record = null;
-            if (sessionId) {
-              record = await store.takeClosedTab(sessionId, { remove: false });
-            } else {
-              [record] = await store.listClosedTabs(1);
-            }
-            if (!record) {
+            const restored = await store.restoreClosedTab(record => {
+              const window = accessibleWindow(context, record.windowId);
+              if (!window) {
+                throw new ExtensionError("Navis has no accessible browser window");
+              }
+              const nativeTab = DesktopExtensionTabs.createTab(
+                window,
+                record.url,
+                true,
+                context.principal
+              );
+              return {
+                lastModified: Date.now(),
+                tab: extension.tabManager.convert(nativeTab),
+              };
+            }, sessionId || null);
+            if (!restored) {
               throw new ExtensionError(
                 `Could not restore object using sessionId ${sessionId || "latest"}.`
               );
             }
-            const window = accessibleWindow(context, record.windowId);
-            if (!window) {
-              throw new ExtensionError(
-                "Navis has no accessible browser window"
-              );
-            }
-            const nativeTab = DesktopExtensionTabs.createTab(
-              window,
-              record.url,
-              true,
-              context.principal
-            );
-            await store.takeClosedTab(record.sessionId);
-            return {
-              lastModified: Date.now(),
-              tab: extension.tabManager.convert(nativeTab),
-            };
+            return restored;
           },
 
           async setTabValue(tabId, key, value) {
