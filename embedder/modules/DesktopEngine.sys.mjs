@@ -4,6 +4,7 @@
 
 import { Downloads } from "resource://gre/modules/Downloads.sys.mjs";
 import { bindDesktopDocuments } from "resource://gre/modules/DesktopDocuments.sys.mjs";
+import { NavisFind } from "resource://gre/modules/NavisFind.sys.mjs";
 import { getDesktopPrinting } from "resource://gre/modules/DesktopPrinting.sys.mjs";
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { DesktopCertificateExceptions } from "resource://gre/modules/DesktopCertificateExceptions.sys.mjs";
@@ -5096,6 +5097,7 @@ export class EngineSession {
   #crashDelegate = null;
   #credentialActor = null;
   #releaseDocuments = null;
+  #find = null;
   #requestNavigations = new WeakMap();
   #state;
 
@@ -5471,6 +5473,21 @@ export class EngineSession {
     this.#assertOpen();
     if (this.#state.crashed || !this.#view) return false;
     return getDesktopPrinting(this.#browser.ownerDocument.defaultView).start(this.#browser);
+  }
+
+  openFindInPage(options) {
+    this.#assertOpen();
+    return this.#find.open(options);
+  }
+
+  findInPage(query, options) {
+    this.#assertOpen();
+    return this.#find.search(query, options);
+  }
+
+  clearFindInPage(options) {
+    this.#assertOpen();
+    return this.#find.clear(options);
   }
 
   async openFile() {
@@ -5883,6 +5900,7 @@ export class EngineSession {
           );
           return;
         }
+        if (!(flags & Ci.nsIWebProgressListener.LOCATION_CHANGE_SAME_DOCUMENT)) this.#find?.clear();
         this.#cancelAllPrompts("navigation");
         let changed = this.#runtime[UPDATE_CORE_NAVIGATION](
           this,
@@ -6014,6 +6032,7 @@ export class EngineSession {
         return;
       }
       this.#dismissContextMenu("crash");
+      this.#find?.clear();
       this.#cancelAllPrompts("crash");
       this.#clearCredentialState();
       this.#runtime[SET_SESSION_CRASHED](this, true);
@@ -6419,6 +6438,8 @@ export class EngineSession {
 
   #bindBrowser(browser) {
     this.#releaseDocuments = bindDesktopDocuments(browser);
+    this.#find = new NavisFind(browser, () =>
+      !this.#closed && !this.#state.crashed && Boolean(this.#view) && this.#browser === browser);
     browserPrivateModes.set(String(browser.browserId), this.#state.private);
     browser.desktopEmbedderContentPermissionPrompt = (request) => {
       this.#handleContentPermission(request);
@@ -6484,6 +6505,8 @@ export class EngineSession {
   }
 
   #unbindBrowser(browser) {
+    this.#find?.close();
+    this.#find = null;
     this.#releaseDocuments?.();
     this.#releaseDocuments = null;
     browserPrivateModes.delete(String(browser.browserId));

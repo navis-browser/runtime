@@ -26,7 +26,7 @@ function fixture() {
     shuttingDown: false,
     browser: { browsingContext: { id: 7 } },
     dispatcher: { dispatch: (name, data) => events.push({ name, ...data }) },
-    faviconBridge: { invalidate() {} },
+    findInPage: { clear() {} }, faviconBridge: { invalidate() {} },
     reportNavigationFailure() {}, dispatchHistoryState() {}, dispatchSessionState() {},
   };
   vm.runInNewContext(`${tracker}\n${progress}\nthis.progress = progressListener;`, sandbox);

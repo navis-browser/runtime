@@ -1,0 +1,97 @@
+diff --git a/mobile/shared/chrome/navis/host.js b/mobile/shared/chrome/navis/host.js
+--- a/mobile/shared/chrome/navis/host.js
++++ b/mobile/shared/chrome/navis/host.js
+@@ -49,6 +49,8 @@
+ const { registerNavisAndroidFaviconActors, createNavisAndroidFaviconBridge } =
+   ChromeUtils.importESModule("resource://gre/modules/NavisAndroidFavicon.sys.mjs");
+ 
++const { NavisFind } = ChromeUtils.importESModule("resource://gre/modules/NavisFind.sys.mjs");
++
+ const COMMANDS = [
+   "NavisAndroid:Load",
+   "NavisAndroid:LoadExtensionPopup",
+@@ -76,6 +78,7 @@
+   "session:restore-result",
+   "login:authorize-save",
+   "document:begin", "document:finish",
++  "find:open", "find:search", "find:clear",
+ ]);
+ 
+ const MAX_SESSION_STATE_CHARS = 1024 * 1024;
+@@ -84,6 +87,7 @@
+ 
+ let browser;
+ let documents;
++let findInPage;
+ let dispatcher;
+ let contentCrashPending;
+ let fullscreenRequest;
+@@ -185,6 +189,12 @@
+               data.payload.length > (data.operation === "product:initialize" ? 512 * 1024 : 65536)) {
+             throw new TypeError("Unknown or invalid Navis product query");
+           }
++          if (data.operation.startsWith("find:")) {
++            const payload = JSON.parse(data.payload);
++            if (data.operation === "find:open") return findInPage.open(payload);
++            if (data.operation === "find:search") return findInPage.search(payload.query, payload);
++            return { cleared: findInPage.clear() };
++          }
+           if (documents?.handles(data.operation)) {
+             return documents.query(data.operation, JSON.parse(data.payload));
+           }
+@@ -196,7 +206,10 @@
+           }
+           if (NavisAndroidPresentation.handles(data.operation)) {
+             const result = NavisAndroidPresentation.query(window, data.operation, JSON.parse(data.payload));
+-            if (data.operation === "session:presentation") NavisAndroidLoginLifecycle.reconcile(browser);
++            if (data.operation === "session:presentation") {
++              findInPage?.clear();
++              NavisAndroidLoginLifecycle.reconcile(browser);
++            }
+             return result;
+           }
+           if (data.operation === "session:capture-closed") {
+@@ -308,6 +321,7 @@
+       if (crashedBrowser !== browser) {
+         return;
+       }
++      findInPage?.clear();
+       const pending = {
+         childId: browser.frameLoader?.childID,
+         crashed: false,
+@@ -922,6 +936,7 @@
+     pageTitles.location(location?.spec, navigation);
+     if (!(flags & Ci.nsIWebProgressListener.LOCATION_CHANGE_SAME_DOCUMENT)) {
+       faviconBridge?.invalidate();
++      findInPage?.clear();
+     }
+     dispatchHistoryState();
+   },
+@@ -1243,6 +1258,7 @@
+   const { createAndroidDocuments } = ChromeUtils.importESModule(
+     "resource://gre/modules/NavisAndroidDocuments.sys.mjs");
+   documents = createAndroidDocuments(window, browser, dispatcher);
++  findInPage = new NavisFind(browser, () => !shuttingDown && !window.tab?.isPopup);
+   browser.preserveLayers(true);
+   browser.docShellIsActive = true;
+ 
+@@ -1278,6 +1294,8 @@
+     return;
+   }
+   shuttingDown = true;
++  findInPage?.close();
++  findInPage = null;
+   documents?.close();
+   documents = null;
+   if (devToolsHost) {
+diff --git a/mobile/shared/modules/navis/moz.build b/mobile/shared/modules/navis/moz.build
+--- a/mobile/shared/modules/navis/moz.build
++++ b/mobile/shared/modules/navis/moz.build
+@@ -13,6 +13,7 @@
+         "/desktop-embedder/modules/NavisAndroidPermissions.sys.mjs",
+         "/desktop-embedder/modules/NavisAndroidSearch.sys.mjs",
+         "/desktop-embedder/modules/NavisDocuments.sys.mjs",
++        "/desktop-embedder/modules/NavisFind.sys.mjs",
+         "/desktop-embedder/modules/NavisPdfjsChild.sys.mjs",
+         "/desktop-embedder/modules/NavisSearchPolicy.sys.mjs",
+         "/desktop-embedder/modules/NavisSearchService.sys.mjs",

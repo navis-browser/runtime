@@ -24,6 +24,7 @@ EXTRA_JS_MODULES += [
     "DesktopProfileStore.sys.mjs",
     "DesktopTabMetrics.sys.mjs",
     "NavisDocuments.sys.mjs",
+    "NavisFind.sys.mjs",
     "NavisPdfjsChild.sys.mjs",
     "NavisSearchPolicy.sys.mjs",
     "NavisSearchService.sys.mjs",

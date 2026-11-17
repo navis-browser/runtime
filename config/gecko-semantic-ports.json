@@ -798,6 +798,20 @@
         "The existing window actions, integrated tab strip, GTK button availability/order and accessible controls remain Platform-owned."
       ],
       "port_review": "Review the selected ESR GTK native-theme painting and widget-cache lifecycle together with the privileged window-appearance parser boundary. Validate complete-series preparation, native state/scale rendering, theme refresh, packaged control actions and the independent consumer; keep native visual acceptance separate."
+    },
+    {
+      "order": 44,
+      "id": "local-find-in-page",
+      "patch": "patches/gecko/0046-find-in-page.patch",
+      "sha256": "4a4016192b9a2f8fdad30f20cf7dd67cf7408e32bf642b2fc115f284f52c3544",
+      "classification": "final-capability-adapter",
+      "intent": "Connect local page find to the owned Android Session transport using the shared native Finder adapter.",
+      "invariants": [
+        "Gecko Finder owns text search, frame traversal, selection and highlight; Platform receives only immutable plain results.",
+        "Only fixed find operations on the owned live content Session are accepted. Native product pages, stale documents, popups and closed Sessions cannot search a hidden backing document.",
+        "Navigation, presentation changes, crash and shutdown discard pending results and clear highlights. PDF shortcuts use only the authenticated viewer actor."
+      ],
+      "port_review": "Replay the complete series and verify module packaging, asynchronous count correlation, cross-frame forward/backward search, cancellation and cleanup on all three targets. Keep PDF reader find independent and local."
     }
   ]
 }
