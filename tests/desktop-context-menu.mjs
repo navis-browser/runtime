@@ -26,8 +26,7 @@ const Child = await actorClass("DesktopContextMenuChild", {
   selectedTextURL,
   E10SUtils: { wrapHandlingUserInput: (_window, _active, run) => run() },
   ContentDOMReference: { get: () => ({}) },
-  SpellCheckHelper: { isEditable: () => 0, SPELLCHECKABLE: 1 },
-  InlineSpellChecker: class {},
+  Ci: {nsIDocumentViewerEdit: {COPY_IMAGE_DATA:4, COPY_IMAGE_HTML:2}},
   console,
 });
 const Parent = await actorClass("DesktopContextMenuParent", {
@@ -39,8 +38,9 @@ const Parent = await actorClass("DesktopContextMenuParent", {
   Ci: { nsIClipboardHelper: {} },
 });
 
-async function menu(kind = "link", selected = "") {
-  const opened = [], edits = [];
+async function menu(kind = "link", selected = "", imageState = {}) {
+  const opened = [], edits = [], images = [];
+  let commandNode = null;
   const window = {
     URL,
     open: (...args) => opened.push(args),
@@ -66,6 +66,8 @@ async function menu(kind = "link", selected = "") {
     ownerDocument: document, documentGlobal: window, isConnected: true,
     href: "https://link.example/original",
     src: "https://media.example/original", textContent: "Hover link",
+    complete: true, naturalWidth: 2,
+    ...imageState,
     paused: true, muted: false, controls: false,
     isContentEditable: kind === "editable",
     pause() { this.paused = true; },
@@ -81,6 +83,9 @@ async function menu(kind = "link", selected = "") {
     } },
   };
   child.contentWindow = window;
+  child.docShell = {docViewer: {QueryInterface() {return this;},
+    setCommandNode(node) {commandNode = node;},
+    copyImage(flags) {images.push({target:commandNode,flags});}}};
   child.sendAsyncMessage = (name, data) => parent.receiveMessage({ name, data });
   parent.sendAsyncMessage = (name, data) => {
     childResults.push(child.receiveMessage({ name, data }));
@@ -97,7 +102,8 @@ async function menu(kind = "link", selected = "") {
   assert.equal(shown.length, 1);
   const token = shown[0].token;
   return {
-    child, parent, target, document, window, opened, edits, shown, childResults,
+    child, parent, target, document, window, opened, edits, shown, childResults, images,
+    get commandNode() {return commandNode;},
     show, token, select: value => { selected = value; },
     execute: command => parent.execute(token, command),
   };
@@ -213,4 +219,58 @@ test("selected URL refuses stale document, token and an unoffered action", async
   assert.equal(plain.execute("open-selection-new-tab"), false);
   const link = await menu("link", "https://example.com/");
   assert.equal(link.execute("open-selection-new-tab"), false, "Real links keep their existing action");
+});
+
+test("loaded images expose actual native image copying with target cleanup", async () => {
+  const f = await menu("image");
+  const item = f.shown[0].items.find(item => item.id === "copy-image");
+  assert.ok(item && item.group === "image" && item.enabled);
+  assert.deepEqual(Array.from(f.shown[0].items.filter(item => item.group === "image"), item => item.id),
+    ["open-image-new-tab", "copy-image", "copy-image-address"]);
+  assert.equal(f.execute("copy-image"), true);
+  assert.equal(f.childResults.at(-1), true);
+  assert.deepEqual(f.images, [{target:f.target,flags:6}]);
+  assert.equal(f.commandNode, null);
+  assert.equal(f.execute("copy-image"), false);
+});
+test("bitmap copying does not require a projected image address", async () => {
+  for (const src of ["file:///tmp/picture.png", "data:image/png;base64,"+"A".repeat(5000)]) {
+    const f = await menu("image", "", {src});
+    assert.equal(f.shown[0].context.image, true);
+    assert.ok(f.shown[0].items.some(item => item.id === "copy-image" && item.enabled));
+    f.execute("copy-image");
+    assert.equal(f.images.length, 1);
+  }
+});
+test("loading and broken images cannot issue native clipboard writes", async () => {
+  for (const imageState of [{complete:false},{naturalWidth:0}]) {
+    const f = await menu("image", "", imageState);
+    const item = f.shown[0].items.find(item => item.id === "copy-image");
+    assert.ok(item && !item.enabled);
+    f.execute("copy-image");
+    assert.equal(f.childResults.at(-1), false);
+    assert.equal(f.images.length, 0);
+  }
+});
+test("image copying keeps hidden targets and rejects stale or foreign targets", async () => {
+  const hidden = await menu("image"); hidden.target.hidden = true;
+  hidden.execute("copy-image"); assert.equal(hidden.images.length,1);
+  for (const state of ["removed","adopted","navigated"]) {
+    const f = await menu("image");
+    if(state==="removed") f.target.isConnected=false;
+    if(state==="adopted") f.target.ownerDocument={};
+    if(state==="navigated") f.window.document={};
+    f.execute("copy-image"); assert.equal(f.images.length,0,state);
+  }
+  const text = await menu("link");
+  assert.equal(text.execute("copy-image"),false);
+  assert.equal(text.images.length,0);
+});
+
+test("native image copy failure clears the command target and consumes the child token", async () => {
+  const f = await menu("image");
+  f.child.docShell.docViewer.copyImage = () => {throw new Error("Clipboard write failed");};
+  assert.throws(() => f.execute("copy-image"), /Clipboard write failed/);
+  assert.equal(f.commandNode, null);
+  assert.equal(f.child.receiveMessage({name:"DesktopContextMenu:Execute",data:{token:f.token,command:"copy-image"}}), false);
 });

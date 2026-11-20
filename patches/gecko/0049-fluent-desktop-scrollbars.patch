@@ -1,0 +1,124 @@
+diff --git a/modules/libpref/init/StaticPrefList.yaml b/modules/libpref/init/StaticPrefList.yaml
+--- a/modules/libpref/init/StaticPrefList.yaml
++++ b/modules/libpref/init/StaticPrefList.yaml
+@@ -20165,6 +20165,7 @@
+ #   3: Android scrollbars
+ #   4: Windows 10 scrollbars
+ #   5: Windows 11 scrollbars
++#   6: Fluent desktop scrollbars (fixed rounded thumb and state feedback)
+ #
+ # Note that switching to non-default scrollbars is experimental and other
+ # scrollbar-related prefs may interfere with the experience. For example,
+diff --git a/widget/ScrollbarDrawingWin11.cpp b/widget/ScrollbarDrawingWin11.cpp
+--- a/widget/ScrollbarDrawingWin11.cpp
++++ b/widget/ScrollbarDrawingWin11.cpp
+@@ -48,6 +48,34 @@
+     nsPresContext* aPresContext, StyleAppearance aAppearance,
+     nsIFrame* aFrame) {
+   MOZ_ASSERT(nsNativeTheme::IsWidgetScrollbarPart(aAppearance));
++  if (mFluent && !nsLayoutUtils::UseOverlayScrollbars(aFrame)) {
++    // Chrome's Fluent reference uses a 15-DIP track, 18-DIP buttons and
++    // a 17-DIP minimum thumb. Scale using Gecko's native scrollbar metrics.
++    const LayoutDeviceIntCoord size =
++        ScrollbarDrawing::GetScrollbarSize(aPresContext, aFrame);
++    const bool horizontal = aAppearance == StyleAppearance::ScrollbarHorizontal ||
++                            aAppearance == StyleAppearance::ScrollbarthumbHorizontal ||
++                            aAppearance == StyleAppearance::ScrollbarbuttonLeft ||
++                            aAppearance == StyleAppearance::ScrollbarbuttonRight;
++    const bool button = aAppearance == StyleAppearance::ScrollbarbuttonUp ||
++                        aAppearance == StyleAppearance::ScrollbarbuttonDown ||
++                        aAppearance == StyleAppearance::ScrollbarbuttonLeft ||
++                        aAppearance == StyleAppearance::ScrollbarbuttonRight;
++    const bool track = aAppearance == StyleAppearance::ScrollbarHorizontal ||
++                       aAppearance == StyleAppearance::ScrollbarVertical;
++    const bool vertical = aAppearance == StyleAppearance::ScrollbarVertical ||
++                         aAppearance == StyleAppearance::ScrollbarthumbVertical ||
++                         aAppearance == StyleAppearance::ScrollbarbuttonUp ||
++                         aAppearance == StyleAppearance::ScrollbarbuttonDown;
++    if (!horizontal && !vertical) {
++      return ScrollbarDrawingWin::GetMinimumWidgetSize(
++          aPresContext, aAppearance, aFrame);
++    }
++    const LayoutDeviceIntCoord length =
++        ((button ? 18.0f : track ? 36.0f : 17.0f) / 15.0f * LayoutDeviceCoord(size)).Rounded();
++    return horizontal ? LayoutDeviceIntSize{length, size}
++                      : LayoutDeviceIntSize{size, length};
++  }
+   if (ScrollbarStyle(aFrame) != Style::ThinThumb) {
+     return ScrollbarDrawingWin::GetMinimumWidgetSize(aPresContext, aAppearance,
+                                                      aFrame);
+@@ -100,7 +128,7 @@
+                             : NS_RGBA(133, 133, 133, 255);
+   }();
+   ElementState state = aElementState;
+-  if (!IsScrollbarWidthThin(aFrame)) {
++  if (!mFluent && !IsScrollbarWidthThin(aFrame)) {
+     // non-thin scrollbars get hover feedback by changing thumb shape, so we
+     // only provide active feedback (and we use the hover state for that as it's
+     // more subtle).
+@@ -135,7 +163,8 @@
+     nsIFrame* aFrame, const ComputedStyle& aStyle,
+     const ElementState& aElementState, const Colors& aColors,
+     const DPIRatio& aDpiRatio) {
+-  if (!ScrollbarDrawing::IsParentScrollbarHoveredOrActive(aFrame)) {
++  if ((!mFluent || nsLayoutUtils::UseOverlayScrollbars(aFrame)) &&
++      !ScrollbarDrawing::IsParentScrollbarHoveredOrActive(aFrame)) {
+     return true;
+   }
+ 
+@@ -247,6 +276,20 @@
+       (style != Style::Overlay && IsScrollbarWidthThin(aFrame));
+   const bool horizontal = aScrollbarKind == ScrollbarKind::Horizontal;
+   if (style == Style::ThickThumb) {
++    if (mFluent) {
++      constexpr float kInset = (1.0f - 9.0f / 15.0f) / 2.0f;
++      if (horizontal) {
++        thumbRect.Deflate(0, thumbRect.height * kInset);
++      } else {
++        thumbRect.Deflate(thumbRect.width * kInset, 0);
++      }
++      const LayoutDeviceCoord radius =
++          (horizontal ? thumbRect.height : thumbRect.width) / 2.0f;
++      ThemeDrawing::PaintRoundedRectWithRadius(
++          aPaintData, thumbRect, thumbColor, sRGBColor(), 0,
++          radius / aDpiRatio, aDpiRatio);
++      return true;
++    }
+     constexpr float kHoveredThumbRatio =
+         (1.0f - (11.0f / kDefaultWinScrollbarSize)) / 2.0f;
+     constexpr float kUnhoveredThumbRatio =
+diff --git a/widget/ScrollbarDrawingWin11.h b/widget/ScrollbarDrawingWin11.h
+--- a/widget/ScrollbarDrawingWin11.h
++++ b/widget/ScrollbarDrawingWin11.h
+@@ -14,7 +14,8 @@
+ 
+ class ScrollbarDrawingWin11 final : public ScrollbarDrawingWin {
+  public:
+-  ScrollbarDrawingWin11() : ScrollbarDrawingWin(Kind::Win11) {}
++  explicit ScrollbarDrawingWin11(bool aFluent = false)
++      : ScrollbarDrawingWin(Kind::Win11), mFluent(aFluent) {}
+   virtual ~ScrollbarDrawingWin11() = default;
+ 
+   LayoutDeviceIntSize GetMinimumWidgetSize(nsPresContext*,
+@@ -53,6 +54,9 @@
+                            const DPIRatio&) override;
+ 
+   void RecomputeScrollbarParams() override;
++
++ private:
++  const bool mFluent;
+ };
+ 
+ }  // namespace mozilla::widget
+diff --git a/widget/Theme.cpp b/widget/Theme.cpp
+--- a/widget/Theme.cpp
++++ b/widget/Theme.cpp
+@@ -1488,6 +1488,8 @@
+       return MakeUnique<ScrollbarDrawingWin>();
+     case 5:
+       return MakeUnique<ScrollbarDrawingWin11>();
++    case 6:
++      return MakeUnique<ScrollbarDrawingWin11>(true);
+     default:
+       break;
+   }

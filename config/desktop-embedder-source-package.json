@@ -227,6 +227,34 @@
     {
       "path": "tests/gtk-window-buttons.cpp",
       "role": "native-gtk-window-control-regression"
+    },
+    {
+      "path": "tests/desktop-blocked-navigation.mjs",
+      "role": "blocked-navigation-native-adapter-regression"
+    },
+    {
+      "path": "tests/tab-audio.mjs",
+      "role": "whole-tab-native-audio-regression"
+    },
+    {
+      "path": "config/translation-assets.json",
+      "role": "signed-translation-catalog-provenance"
+    },
+    {
+      "path": "scripts/verify-translation-assets.py",
+      "role": "translation-asset-policy-verifier"
+    },
+    {
+      "path": "tests/page-translation.mjs",
+      "role": "document-translation-backend-regression"
+    },
+    {
+      "path": "tests/native/check-translation-signatures.mjs",
+      "role": "native-packaged-translation-signature-check"
+    },
+    {
+      "path": "tests/test_translation_assets.py",
+      "role": "translation-asset-authority-regression"
     }
   ],
   "forbidden_archive_prefixes": [

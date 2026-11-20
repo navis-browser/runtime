@@ -4,7 +4,9 @@
 
 import { Downloads } from "resource://gre/modules/Downloads.sys.mjs";
 import { bindDesktopDocuments } from "resource://gre/modules/DesktopDocuments.sys.mjs";
+import { DesktopBlockedNavigation } from "resource://gre/modules/DesktopBlockedNavigation.sys.mjs";
 import { NavisFind } from "resource://gre/modules/NavisFind.sys.mjs";
+import { NavisTranslations } from "resource://gre/modules/NavisTranslations.sys.mjs";
 import { getDesktopPrinting } from "resource://gre/modules/DesktopPrinting.sys.mjs";
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { DesktopCertificateExceptions } from "resource://gre/modules/DesktopCertificateExceptions.sys.mjs";
@@ -189,6 +191,7 @@ const RUNTIME_CAPABILITIES = Object.freeze({
   peerConnection: AppConstants.MOZ_WEBRTC,
   pdfViewer: true,
   printing: true,
+  pageTranslation: AppConstants.MOZ_DESKTOP_EMBEDDER,
   passwordManager: true,
   persistentData: true,
   privateBrowsing: true,
@@ -247,6 +250,7 @@ const CONTEXT_MENU_COMMAND_GROUPS = Object.freeze({
   "open-selection-new-tab": "selection",
   "copy-link-address": "link",
   "open-image-new-tab": "image",
+  "copy-image": "image",
   "copy-image-address": "image",
   "play-media": "media",
   "pause-media": "media",
@@ -262,11 +266,6 @@ const CONTEXT_MENU_COMMAND_GROUPS = Object.freeze({
   copy: "edit",
   paste: "edit",
   "select-all": "edit",
-  "spell-replace-0": "spelling",
-  "spell-replace-1": "spelling",
-  "spell-replace-2": "spelling",
-  "spell-replace-3": "spelling",
-  "spell-replace-4": "spelling",
   "inspect-element": "developer",
 });
 const SESSION_DELEGATE_NAMES = new Set([
@@ -470,23 +469,12 @@ function projectContextMenuItems(data, state, developerToolsAvailable = false) {
       if (group === "developer" && !developerToolsAvailable) {
         continue;
       }
-      const suggestion =
-        group === "spelling"
-          ? boundedContextMenuText(candidate.suggestion, 128)
-          : "";
-      if (
-        group === "spelling" &&
-        (!suggestion || containsControlCharacter(suggestion))
-      ) {
-        continue;
-      }
       seen.add(id);
       contentItems.push(
         Object.freeze({
           id,
           group,
           enabled: Boolean(candidate.enabled),
-          ...(suggestion ? { suggestion } : {}),
         }),
       );
     }
@@ -496,8 +484,7 @@ function projectContextMenuItems(data, state, developerToolsAvailable = false) {
     data?.context?.image ||
     data?.context?.media ||
     data?.context?.editable ||
-    data?.context?.hasSelection ||
-    data?.context?.misspelled,
+    data?.context?.hasSelection,
   );
   const developerItems = contentItems.filter(
     (item) => item.group === "developer",
@@ -1946,11 +1933,31 @@ function sessionBaseDomain(url) {
   }
 }
 
+function hasTabAudio(browser) {
+  const pending = browser?.browsingContext ? [browser.browsingContext] : [];
+  while (pending.length) {
+    const context = pending.pop();
+    if (context.isDiscarded) continue;
+    const window = context.currentWindowGlobal;
+    // MediaController deliberately omits short HTML sounds and live streams.
+    // Reuse the pinned Toolkit playback actor's native audibility snapshot,
+    // including remote subframes, without creating actors or counting events.
+    if (window?.isCurrentGlobal) {
+      try {
+        if (window.getExistingActor("AudioPlayback")?._hasAudioPlayback) return true;
+      } catch {} // A retiring actor contributes no current playback.
+    }
+    pending.push(...context.children);
+  }
+  return false;
+}
+
 function freezeSessionState(state) {
   return Object.freeze({
     ...state,
     baseDomain: sessionBaseDomain(state.url),
     prompt: state.prompt ? Object.freeze({ ...state.prompt }) : null,
+    audio: Object.freeze({ ...state.audio }),
     media: Object.freeze({ ...state.media }),
     devices: Object.freeze({ ...state.devices }),
     credentials: Object.freeze({
@@ -5098,6 +5105,9 @@ export class EngineSession {
   #credentialActor = null;
   #releaseDocuments = null;
   #find = null;
+  #translations = null;
+  #blockedNavigation = null;
+  #releaseAudio = null;
   #requestNavigations = new WeakMap();
   #state;
 
@@ -5126,6 +5136,8 @@ export class EngineSession {
       crashed: false,
       closed: false,
       fullscreen: false,
+      audio: { audible: false, muted: false },
+      translation: null,
       prompt: null,
       credentials: {
         origin: null,
@@ -5149,6 +5161,24 @@ export class EngineSession {
 
   get view() {
     return this.#view;
+  }
+
+  setAudioMuted(muted) {
+    this.#assertOpen();
+    if (typeof muted !== "boolean") {
+      throw new TypeError("Tab audio mute state must be a boolean");
+    }
+    if (muted === this.#state.audio.muted) return false;
+    if (!this.#state.crashed) this.#browser[muted ? "mute" : "unmute"]();
+    this.#updateAudioState(muted);
+    return true;
+  }
+
+  #updateAudioState(muted = this.#state.audio.muted) {
+    const audible = !muted && !this.#state.crashed && hasTabAudio(this.#browser);
+    if (audible !== this.#state.audio.audible || muted !== this.#state.audio.muted) {
+      this.#patchState({ audio: { audible, muted } });
+    }
   }
 
   fillCredential(id) {
@@ -5205,6 +5235,10 @@ export class EngineSession {
         request.actor.dismiss(request.token);
         handled = this.#runtime.searchSelectedText(this, request.selectionSearch.text,
           request.selectionSearch.providerId);
+      } else if (command === "translate-page") {
+        DesktopExtensionMenus.dismiss(request.extensionMenuRequestId);
+        request.actor.dismiss(request.token);
+        handled = this.canTranslatePage;
       } else if (command === "inspect-element") {
         DesktopExtensionMenus.dismiss(request.extensionMenuRequestId);
         request.actor.dismiss(request.token);
@@ -5408,6 +5442,7 @@ export class EngineSession {
       this.#syncNavigationState({
         closed: true,
         fullscreen: false,
+        audio: { audible: false, muted: false },
         credentials: { origin: null, items: [] },
         media: { camera: false, microphone: false, screen: false },
       });
@@ -5478,6 +5513,23 @@ export class EngineSession {
   openFindInPage(options) {
     this.#assertOpen();
     return this.#find.open(options);
+  }
+
+  get canTranslatePage() { return this.#translations?.available === true; }
+
+  prepareTranslation() {
+    this.#assertOpen();
+    return this.#translations.prepare();
+  }
+
+  translatePage(options) {
+    this.#assertOpen();
+    return this.#translations.translate(options);
+  }
+
+  restoreOriginalPage() {
+    this.#assertOpen();
+    return this.#translations.restore();
   }
 
   findInPage(query, options) {
@@ -5900,7 +5952,10 @@ export class EngineSession {
           );
           return;
         }
-        if (!(flags & Ci.nsIWebProgressListener.LOCATION_CHANGE_SAME_DOCUMENT)) this.#find?.clear();
+        if (!(flags & Ci.nsIWebProgressListener.LOCATION_CHANGE_SAME_DOCUMENT)) {
+          this.#find?.clear();
+          this.#translations?.reset();
+        }
         this.#cancelAllPrompts("navigation");
         let changed = this.#runtime[UPDATE_CORE_NAVIGATION](
           this,
@@ -6033,6 +6088,7 @@ export class EngineSession {
       }
       this.#dismissContextMenu("crash");
       this.#find?.clear();
+      this.#translations?.reset();
       this.#cancelAllPrompts("crash");
       this.#clearCredentialState();
       this.#runtime[SET_SESSION_CRASHED](this, true);
@@ -6040,6 +6096,7 @@ export class EngineSession {
       this.#syncNavigationState({
         crashed: true,
         fullscreen: false,
+        audio: { audible: false, muted: this.#state.audio.muted },
         media: { camera: false, microphone: false, screen: false },
       });
       const detail = Object.freeze({
@@ -6128,6 +6185,7 @@ export class EngineSession {
 
   #syncNavigationState(extraPatch = null) {
     const navigation = this.#runtime[GET_CORE_NAVIGATION_STATE](this);
+    if (navigation.navigationId !== this.#state.navigationId) this.#translations?.reset();
     if (
       this.#contextMenuRequest &&
       this.#contextMenuRequest.navigationId !== navigation.navigationId
@@ -6344,6 +6402,7 @@ export class EngineSession {
       ...(selectionSearch ? [Object.freeze({id: "search-selection", group: "selection",
         enabled: true, providerName: selectionSearch.providerName, excerpt: selectionSearch.excerpt})] : []),
       ...extensionMenu.items,
+      ...(this.canTranslatePage ? [Object.freeze({ id: "translate-page", group: "page", enabled: true })] : []),
       ...developerItems,
     ]);
     const descriptor = Object.freeze({
@@ -6357,7 +6416,6 @@ export class EngineSession {
         editable: menuContext.editable,
         password: menuContext.password,
         hasSelection: menuContext.hasSelection,
-        misspelled: Boolean(data.context?.misspelled),
         link: menuContext.link,
         image: menuContext.image,
         media: menuContext.media,
@@ -6437,9 +6495,64 @@ export class EngineSession {
   }
 
   #bindBrowser(browser) {
+    // Toolkit events are invalidations of its per-document playback snapshot.
+    // Read after actor teardown and aggregate frames, rather than interpreting
+    // one frame's Stop as proof that the whole tab has stopped.
+    let scheduled = false;
+    const audioChanged = () => {
+      if (scheduled) return;
+      scheduled = true;
+      Promise.resolve().then(() => {
+        scheduled = false;
+        if (!this.#closed && this.#browser === browser) this.#updateAudioState();
+      });
+    };
+    const audioEvents = ["DOMAudioPlaybackStarted", "DOMAudioPlaybackStopped"];
+    for (const type of audioEvents) browser.addEventListener(type, audioChanged);
+    this.#releaseAudio = () => {
+      for (const type of audioEvents) browser.removeEventListener(type, audioChanged);
+    };
+    // swapDocShells transfers the BrowsingContext, but not browser._audioMuted.
+    // Reapply the Session choice to each newly attached/recovered browser host.
+    browser[this.#state.audio.muted ? "mute" : "unmute"]();
+    this.#updateAudioState();
     this.#releaseDocuments = bindDesktopDocuments(browser);
+    this.#blockedNavigation = new DesktopBlockedNavigation(browser, request => {
+      const descriptor = Object.freeze({
+        id: `prompt-${nextPromptId++}`,
+        sessionId: this.id,
+        category: "prompt",
+        kind: `blocked-${request.kind}`,
+        origin: request.origin,
+        frameOrigin: request.frameOrigin,
+        destinationOrigin: request.destinationOrigin,
+        title: "",
+        message: "",
+        modalScope: "session",
+        beforeUnload: false,
+        buttons: Object.freeze([
+          Object.freeze({ id: 0, role: "accept", label: null }),
+          Object.freeze({ id: 1, role: "cancel", label: null }),
+        ]),
+        defaultButton: 1,
+        cancelButton: 1,
+        checkbox: null,
+        input: null,
+      });
+      this.#enqueuePrompt({
+        descriptor,
+        delegateType: "prompt",
+        notifyShown: null,
+        respond: response => request.respond(
+          response.action === "accept" && response.button === 0),
+        cancel: () => request.respond(false),
+      });
+    });
     this.#find = new NavisFind(browser, () =>
       !this.#closed && !this.#state.crashed && Boolean(this.#view) && this.#browser === browser);
+    this.#translations = new NavisTranslations(browser, () =>
+      !this.#closed && !this.#state.crashed && Boolean(this.#view) && this.#browser === browser,
+      translation => this.#patchState({ translation }));
     browserPrivateModes.set(String(browser.browserId), this.#state.private);
     browser.desktopEmbedderContentPermissionPrompt = (request) => {
       this.#handleContentPermission(request);
@@ -6505,8 +6618,14 @@ export class EngineSession {
   }
 
   #unbindBrowser(browser) {
+    this.#releaseAudio?.();
+    this.#releaseAudio = null;
+    this.#blockedNavigation?.close();
+    this.#blockedNavigation = null;
     this.#find?.close();
     this.#find = null;
+    this.#translations?.close();
+    this.#translations = null;
     this.#releaseDocuments?.();
     this.#releaseDocuments = null;
     browserPrivateModes.delete(String(browser.browserId));

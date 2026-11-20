@@ -1,0 +1,1363 @@
+diff --git a/dom/base/FragmentOrElement.cpp b/dom/base/FragmentOrElement.cpp
+--- a/dom/base/FragmentOrElement.cpp
++++ b/dom/base/FragmentOrElement.cpp
+@@ -43,7 +43,9 @@
+ #include "mozilla/dom/StylePropertyMapReadOnly.h"
+ #include "mozilla/dom/TreeIterator.h"
+ #include "mozilla/dom/UnbindContext.h"
++#ifdef MOZ_SPELLCHECK
+ #include "mozilla/mozInlineSpellChecker.h"
++#endif
+ #include "nsAtom.h"
+ #include "nsDOMAttributeMap.h"
+ #include "nsDOMCSSAttrDeclaration.h"
+@@ -378,10 +380,14 @@
+ }
+ 
+ bool nsIContent::InclusiveDescendantMayNeedSpellchecking(HTMLEditor* aEditor) {
++#ifdef MOZ_SPELLCHECK
+   // Return true if the node may have elements as children, since those or their
+   // descendants may have spellcheck attributes.
+   return HasFlag(NODE_MAY_HAVE_ELEMENT_CHILDREN) ||
+          mozInlineSpellChecker::ShouldSpellCheckNode(aEditor, this);
++#else
++  return false;
++#endif
+ }
+ 
+ //----------------------------------------------------------------------
+diff --git a/dom/ipc/ContentChild.cpp b/dom/ipc/ContentChild.cpp
+--- a/dom/ipc/ContentChild.cpp
++++ b/dom/ipc/ContentChild.cpp
+@@ -187,7 +187,9 @@
+ #include "base/message_loop.h"
+ #include "base/process_util.h"
+ #include "base/task.h"
++#ifdef MOZ_SPELLCHECK
+ #include "mozInlineSpellChecker.h"
++#endif
+ #include "mozilla/GlobalStyleSheetCache.h"
+ #include "mozilla/dom/BlobURLProtocolHandler.h"
+ #include "mozilla/dom/PCycleCollectWithLogsChild.h"
+@@ -285,7 +287,9 @@
+ #endif
+ #include "gfxPlatform.h"
+ #include "gfxPlatformFontList.h"
++#ifdef MOZ_SPELLCHECK
+ #include "mozilla/RemoteSpellCheckEngineChild.h"
++#endif
+ #include "mozilla/dom/TabContext.h"
+ #include "mozilla/dom/ipc/StructuredCloneData.h"
+ #include "mozilla/ipc/CrashReporterClient.h"
+@@ -1342,9 +1346,11 @@
+   if (NS_FAILED(svc->RegisterListener(mConsoleListener)))
+     NS_WARNING("Couldn't register console listener for child process");
+ 
++#ifdef MOZ_SPELLCHECK
+   mAvailableDictionaries = std::move(aXPCOMInit.dictionaries());
+   MOZ_ASSERT(aXPCOMInit.dictionaries().IsEmpty(),
+              "nsTArray is left in an empty but valid state");
++#endif
+ 
+   RecvSetOffline(aXPCOMInit.isOffline());
+   RecvSetConnectivity(aXPCOMInit.isConnected());
+@@ -1961,6 +1967,7 @@
+   return IPC_OK();
+ }
+ 
++#ifdef MOZ_SPELLCHECK
+ void ContentChild::GetAvailableDictionaries(
+     nsTArray<nsCString>& aDictionaries) {
+   aDictionaries = mAvailableDictionaries.Clone();
+@@ -1979,6 +1986,7 @@
+   delete child;
+   return true;
+ }
++#endif
+ 
+ mozilla::ipc::IPCResult ContentChild::RecvNotifyEmptyHTTPCache() {
+   MOZ_ASSERT(NS_IsMainThread());
+@@ -2460,12 +2468,14 @@
+   return IPC_OK();
+ }
+ 
++#ifdef MOZ_SPELLCHECK
+ mozilla::ipc::IPCResult ContentChild::RecvUpdateDictionaryList(
+     nsTArray<nsCString>&& aDictionaries) {
+   mAvailableDictionaries = std::move(aDictionaries);
+   mozInlineSpellChecker::UpdateCanEnableInlineSpellChecking();
+   return IPC_OK();
+ }
++#endif
+ 
+ mozilla::ipc::IPCResult ContentChild::RecvUpdateFontList(
+     dom::SystemFontList&& aFontList) {
+diff --git a/dom/ipc/ContentChild.h b/dom/ipc/ContentChild.h
+--- a/dom/ipc/ContentChild.h
++++ b/dom/ipc/ContentChild.h
+@@ -47,7 +47,9 @@
+ class nsIOpenWindowInfo;
+ 
+ namespace mozilla {
++#ifdef MOZ_SPELLCHECK
+ class RemoteSpellcheckEngineChild;
++#endif
+ class ChildProfilerController;
+ 
+ namespace ipc {
+@@ -265,9 +267,11 @@
+       const Maybe<OriginAttributesPattern>& aPattern,
+       const Maybe<nsCString>& aURL);
+ 
++#ifdef MOZ_SPELLCHECK
+   PRemoteSpellcheckEngineChild* AllocPRemoteSpellcheckEngineChild();
+ 
+   bool DeallocPRemoteSpellcheckEngineChild(PRemoteSpellcheckEngineChild*);
++#endif
+ 
+   mozilla::ipc::IPCResult RecvSetOffline(const bool& offline);
+ 
+@@ -325,8 +329,10 @@
+   MOZ_CAN_RUN_SCRIPT_BOUNDARY
+   mozilla::ipc::IPCResult RecvGeolocationError(const uint16_t& errorCode);
+ 
++#ifdef MOZ_SPELLCHECK
+   mozilla::ipc::IPCResult RecvUpdateDictionaryList(
+       nsTArray<nsCString>&& aDictionaries);
++#endif
+ 
+   mozilla::ipc::IPCResult RecvUpdateFontList(SystemFontList&&);
+   mozilla::ipc::IPCResult RecvRebuildFontList(const bool& aFullRebuild);
+@@ -458,7 +464,9 @@
+ 
+   FORWARD_SHMEM_ALLOCATOR_TO(PContentChild)
+ 
++#ifdef MOZ_SPELLCHECK
+   void GetAvailableDictionaries(nsTArray<nsCString>& aDictionaries);
++#endif
+ 
+ #ifdef MOZ_WEBRTC
+   PWebrtcGlobalChild* AllocPWebrtcGlobalChild();
+@@ -868,7 +876,9 @@
+ 
+   nsTHashSet<nsIObserver*> mIdleObservers;
+ 
++#ifdef MOZ_SPELLCHECK
+   nsTArray<nsCString> mAvailableDictionaries;
++#endif
+ 
+   // Temporary storage for a list of available fonts, passed from the
+   // parent process and used to initialize gfx in the child. Currently used
+diff --git a/dom/ipc/ContentParent.cpp b/dom/ipc/ContentParent.cpp
+--- a/dom/ipc/ContentParent.cpp
++++ b/dom/ipc/ContentParent.cpp
+@@ -166,7 +166,9 @@
+ #include "mozilla/layers/PAPZParent.h"
+ #include "mozilla/loader/ScriptCacheActors.h"
+ #include "mozilla/media/MediaParent.h"
++#ifdef MOZ_SPELLCHECK
+ #include "mozilla/mozSpellChecker.h"
++#endif
+ #include "mozilla/net/CookieKey.h"
+ #include "mozilla/net/CookieServiceParent.h"
+ #include "mozilla/net/NeckoMessageUtils.h"
+@@ -301,7 +303,9 @@
+ #endif
+ 
+ #include "Crypto.h"
++#ifdef MOZ_SPELLCHECK
+ #include "mozilla/RemoteSpellCheckEngineParent.h"
++#endif
+ 
+ #ifdef MOZ_WEBSPEECH
+ #  include "mozilla/dom/SpeechSynthesisParent.h"
+@@ -634,9 +638,11 @@
+     DEFAULT_TIMEZONE_CHANGED_OBSERVER_TOPIC,
+ };
+ 
++#ifdef MOZ_SPELLCHECK
+ void ContentParent_NotifyUpdatedDictionaries() {
+   ContentParent::NotifyUpdatedDictionaries();
+ }
++#endif
+ 
+ // PreallocateProcess is called by the PreallocatedProcessManager.
+ // ContentParent then takes this process back within GetNewOrUsedBrowserProcess.
+@@ -2807,10 +2813,12 @@
+     bidi->GetHaveBidiKeyboards(&xpcomInit.haveBidiKeyboards());
+   }
+ 
++#ifdef MOZ_SPELLCHECK
+   RefPtr<mozSpellChecker> spellChecker(mozSpellChecker::Create());
+   MOZ_ASSERT(spellChecker, "No spell checker?");
+ 
+   spellChecker->GetDictionaryList(&xpcomInit.dictionaries());
++#endif
+ 
+   OSPreferences::GetInstance()->GetSystemLocales(xpcomInit.sysLocales());
+ 
+@@ -4417,6 +4425,7 @@
+   return IPC_OK();
+ }
+ 
++#ifdef MOZ_SPELLCHECK
+ mozilla::PRemoteSpellcheckEngineParent*
+ ContentParent::AllocPRemoteSpellcheckEngineParent() {
+   mozilla::RemoteSpellcheckEngineParent* parent =
+@@ -4429,6 +4438,7 @@
+   delete parent;
+   return true;
+ }
++#endif
+ 
+ /* static */
+ void ContentParent::SendShutdownTimerCallback(nsITimer* aTimer,
+@@ -5265,6 +5275,7 @@
+   return MakeAndAddRef<extensions::ExtensionsParent>();
+ }
+ 
++#ifdef MOZ_SPELLCHECK
+ void ContentParent::NotifyUpdatedDictionaries() {
+   RefPtr<mozSpellChecker> spellChecker(mozSpellChecker::Create());
+   MOZ_ASSERT(spellChecker, "No spell checker?");
+@@ -5276,6 +5287,7 @@
+     (void)cp->SendUpdateDictionaryList(dictionaries);
+   }
+ }
++#endif
+ 
+ void ContentParent::NotifyUpdatedFonts(bool aFullRebuild) {
+   if (gfxPlatformFontList::PlatformFontList()->SharedFontList()) {
+diff --git a/dom/ipc/ContentParent.h b/dom/ipc/ContentParent.h
+--- a/dom/ipc/ContentParent.h
++++ b/dom/ipc/ContentParent.h
+@@ -72,7 +72,9 @@
+ 
+ namespace mozilla {
+ class PClipboardWriteRequestParent;
++#ifdef MOZ_SPELLCHECK
+ class PRemoteSpellcheckEngineParent;
++#endif
+ 
+ #if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+ class SandboxBroker;
+@@ -353,7 +355,9 @@
+     return ContentParentIterator(aPolicy, first);
+   }
+ 
++#ifdef MOZ_SPELLCHECK
+   static void NotifyUpdatedDictionaries();
++#endif
+ 
+   // Tell content processes the font list has changed. If aFullRebuild is true,
+   // the shared list has been rebuilt and must be freshly mapped by child
+@@ -534,7 +538,9 @@
+   PHeapSnapshotTempFileHelperParent* AllocPHeapSnapshotTempFileHelperParent();
+ #endif
+ 
++#ifdef MOZ_SPELLCHECK
+   PRemoteSpellcheckEngineParent* AllocPRemoteSpellcheckEngineParent();
++#endif
+ 
+   bool CycleCollectWithLogs(bool aDumpAllTraces,
+                             nsICycleCollectorLogSink* aSink,
+@@ -881,7 +887,9 @@
+ 
+   mozilla::ipc::IPCResult RecvAddMemoryReport(const MemoryReport& aReport);
+ 
++#ifdef MOZ_SPELLCHECK
+   bool DeallocPRemoteSpellcheckEngineParent(PRemoteSpellcheckEngineParent*);
++#endif
+ 
+   MOZ_CAN_RUN_SCRIPT_BOUNDARY
+   mozilla::ipc::IPCResult RecvCloneDocumentTreeInto(
+diff --git a/dom/ipc/PContent.ipdl b/dom/ipc/PContent.ipdl
+--- a/dom/ipc/PContent.ipdl
++++ b/dom/ipc/PContent.ipdl
+@@ -31,7 +31,9 @@
+ include protocol PSpeechSynthesis;
+ #endif
+ include protocol PTestShell;
++#ifdef MOZ_SPELLCHECK
+ include protocol PRemoteSpellcheckEngine;
++#endif
+ include protocol PWebBrowserPersistDocument;
+ #ifdef MOZ_WEBRTC
+ include protocol PWebrtcGlobal;
+@@ -394,7 +396,9 @@
+     int32_t captivePortalState;
+     bool isLangRTL;
+     bool haveBidiKeyboards;
++#ifdef MOZ_SPELLCHECK
+     nsCString[] dictionaries;
++#endif
+     ClipboardCapabilities clipboardCaps;
+     DomainPolicyClone domainPolicy;
+     nullable nsIURI userContentSheetURL;
+@@ -527,7 +531,9 @@
+     manages PSpeechSynthesis;
+ #endif
+     manages PTestShell;
++#ifdef MOZ_SPELLCHECK
+     manages PRemoteSpellcheckEngine;
++#endif
+     manages PWebBrowserPersistDocument;
+ #ifdef MOZ_WEBRTC
+     manages PWebrtcGlobal;
+@@ -739,7 +745,9 @@
+ 
+     async GeolocationError(uint16_t errorCode);
+ 
++#ifdef MOZ_SPELLCHECK
+     async UpdateDictionaryList(nsCString[] dictionaries);
++#endif
+ 
+     async UpdateFontList(SystemFontList fontList);
+ 
+@@ -1159,7 +1167,9 @@
+     async InitStreamFilter(uint64_t channelId, nsString addonId)
+         returns (Endpoint<PStreamFilterChild> aEndpoint);
+ 
++#ifdef MOZ_SPELLCHECK
+     async PRemoteSpellcheckEngine();
++#endif
+ 
+     async InitCrashReporter(CrashReporterInitArgs aInitArgs);
+ 
+diff --git a/dom/ipc/moz.build b/dom/ipc/moz.build
+--- a/dom/ipc/moz.build
++++ b/dom/ipc/moz.build
+@@ -231,7 +231,6 @@
+     "/dom/media/webspeech/synth/ipc",
+     "/dom/security",
+     "/dom/storage",
+-    "/extensions/spellcheck/src",
+     "/gfx/2d",
+     "/hal/sandbox",
+     "/js/xpconnect/loader",
+@@ -288,3 +287,6 @@
+ 
+ # Add libFuzzer configuration directives
+ include("/tools/fuzzing/libfuzzer-config.mozbuild")
++
++if CONFIG["MOZ_SPELLCHECK"]:
++    LOCAL_INCLUDES += ["/extensions/spellcheck/src"]
+diff --git a/editor/composer/moz.build b/editor/composer/moz.build
+--- a/editor/composer/moz.build
++++ b/editor/composer/moz.build
+@@ -29,7 +29,6 @@
+ LOCAL_INCLUDES += [
+     "/dom/base",
+     "/dom/html",  # For nsHTMLDocument
+-    "/editor/spellchecker",  # nsComposeTxtSrvFilter.h
+     "/layout/style",  # For things nsHTMLDocument includes.
+ ]
+ 
+@@ -56,3 +55,6 @@
+     "res/table-remove-row-hover.gif",
+     "res/table-remove-row.gif",
+ ]
++
++if CONFIG["MOZ_SPELLCHECK"]:
++    LOCAL_INCLUDES += ["/editor/spellchecker"]
+diff --git a/editor/libeditor/EditorBase.cpp b/editor/libeditor/EditorBase.cpp
+--- a/editor/libeditor/EditorBase.cpp
++++ b/editor/libeditor/EditorBase.cpp
+@@ -43,7 +43,9 @@
+ #include "mozilla/ComposerCommandsUpdater.h"  // for ComposerCommandsUpdater
+ #include "mozilla/ContentEvents.h"            // for InternalClipboardEvent
+ #include "mozilla/DebugOnly.h"                // for DebugOnly
++#ifdef MOZ_SPELLCHECK
+ #include "mozilla/EditorSpellCheck.h"         // for EditorSpellCheck
++#endif
+ #include "mozilla/Encoding.h"  // for Encoding (used in Document::GetDocumentCharacterSet)
+ #include "mozilla/EventDispatcher.h"        // for EventChainPreVisitor, etc.
+ #include "mozilla/FlushType.h"              // for FlushType::Frames
+@@ -53,8 +55,12 @@
+ #include "mozilla/IntegerRange.h"           // for IntegerRange
+ #include "mozilla/Logging.h"                //for MOZ_LOG
+ #include "mozilla/mozalloc.h"               // for operator new, etc.
++#ifdef MOZ_SPELLCHECK
+ #include "mozilla/mozInlineSpellChecker.h"  // for mozInlineSpellChecker
++#endif
++#ifdef MOZ_SPELLCHECK
+ #include "mozilla/mozSpellChecker.h"        // for mozSpellChecker
++#endif
+ #include "mozilla/Preferences.h"            // for Preferences
+ #include "mozilla/PresShell.h"              // for PresShell
+ #include "mozilla/RangeBoundary.h"       // for RawRangeBoundary, RangeBoundary
+@@ -67,7 +73,9 @@
+ #include "mozilla/TextComposition.h"     // for TextComposition
+ #include "mozilla/TextControlElement.h"  // for TextControlElement
+ #include "mozilla/TextInputListener.h"   // for TextInputListener
++#ifdef MOZ_SPELLCHECK
+ #include "mozilla/TextServicesDocument.h"  // for TextServicesDocument
++#endif
+ #include "mozilla/TextEvents.h"
+ #include "mozilla/ToString.h"
+ #include "mozilla/TransactionManager.h"    // for TransactionManager
+@@ -289,7 +297,9 @@
+       mDispatchInputEvent(true),
+       mIsInEditSubAction(false),
+       mHidingCaret(false),
++#ifdef MOZ_SPELLCHECK
+       mSpellCheckerDictionaryUpdated(true),
++#endif
+       mIsHTMLEditorClass(aEditorType == EditorType::HTML) {
+ #ifdef XP_WIN
+   if (!mCaretStyle && !IsTextEditor()) {
+@@ -330,8 +340,10 @@
+   NS_IMPL_CYCLE_COLLECTION_UNLINK(mSelectionController)
+   NS_IMPL_CYCLE_COLLECTION_UNLINK(mDocument)
+   NS_IMPL_CYCLE_COLLECTION_UNLINK(mIMEContentObserver)
++#ifdef MOZ_SPELLCHECK
+   NS_IMPL_CYCLE_COLLECTION_UNLINK(mInlineSpellChecker)
+   NS_IMPL_CYCLE_COLLECTION_UNLINK(mTextServicesDocument)
++#endif
+   NS_IMPL_CYCLE_COLLECTION_UNLINK(mTextInputListener)
+   NS_IMPL_CYCLE_COLLECTION_UNLINK(mTransactionManager)
+   NS_IMPL_CYCLE_COLLECTION_UNLINK(mActionListeners)
+@@ -353,8 +365,10 @@
+   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mSelectionController)
+   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mDocument)
+   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mIMEContentObserver)
++#ifdef MOZ_SPELLCHECK
+   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mInlineSpellChecker)
+   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mTextServicesDocument)
++#endif
+   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mTextInputListener)
+   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mTransactionManager)
+   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mActionListeners)
+@@ -645,6 +659,7 @@
+ }
+ 
+ bool EditorBase::GetDesiredSpellCheckState() {
++#ifdef MOZ_SPELLCHECK
+   // Check user override on this element
+   if (mSpellcheckCheckboxState != eTriUnset) {
+     return (mSpellcheckCheckboxState == eTriTrue);
+@@ -691,6 +706,9 @@
+   }
+ 
+   return element->Spellcheck();
++#else
++  return false;
++#endif
+ }
+ 
+ void EditorBase::PreDestroyInternal() {
+@@ -705,6 +723,7 @@
+ 
+   IMEStateManager::OnEditorDestroying(*this);
+ 
++#ifdef MOZ_SPELLCHECK
+   // Let spellchecker clean up its observers etc. It is important not to
+   // actually free the spellchecker here, since the spellchecker could have
+   // caused flush notifications, which could have gotten here if a textbox
+@@ -718,6 +737,7 @@
+         NS_SUCCEEDED(rvIgnored),
+         "mozInlineSpellChecker::Cleanup() failed, but ignored");
+   }
++#endif
+ 
+   // tell our listeners that the doc is going away
+   DebugOnly<nsresult> rvIgnored =
+@@ -732,8 +752,10 @@
+   HideCaret(false);
+   mActionListeners.Clear();
+   mDocStateListeners.Clear();
++#ifdef MOZ_SPELLCHECK
+   mInlineSpellChecker = nullptr;
+   mTextServicesDocument = nullptr;
++#endif
+   mTextInputListener = nullptr;
+   mSpellcheckCheckboxState = eTriUnset;
+   mRootElement = nullptr;
+@@ -2450,6 +2472,7 @@
+ 
+ NS_IMETHODIMP EditorBase::GetInlineSpellChecker(
+     bool aAutoCreate, nsIInlineSpellChecker** aInlineSpellChecker) {
++#ifdef MOZ_SPELLCHECK
+   if (NS_WARN_IF(!aInlineSpellChecker)) {
+     return NS_ERROR_INVALID_ARG;
+   }
+@@ -2483,9 +2506,17 @@
+ 
+   *aInlineSpellChecker = do_AddRef(mInlineSpellChecker).take();
+   return NS_OK;
++#else
++  if (NS_WARN_IF(!aInlineSpellChecker)) {
++    return NS_ERROR_INVALID_ARG;
++  }
++  *aInlineSpellChecker = nullptr;
++  return NS_OK;
++#endif
+ }
+ 
+ void EditorBase::SyncRealTimeSpell() {
++#ifdef MOZ_SPELLCHECK
+   AutoEditActionDataSetter editActionData(*this, EditAction::eNotEditing);
+   if (NS_WARN_IF(!editActionData.CanHandle())) {
+     return;
+@@ -2520,6 +2551,7 @@
+         NS_SUCCEEDED(rvIgnored),
+         "mozInlineSpellChecker::SetEnableRealTimeSpell() failed, but ignored");
+   }
++#endif
+ }
+ 
+ NS_IMETHODIMP EditorBase::SetSpellcheckUserOverride(bool enable) {
+@@ -2829,10 +2861,12 @@
+     NS_WARNING_ASSERTION(NS_SUCCEEDED(rv),
+                          "EditorBase::DoTransactionInternal() failed");
+ 
++#ifdef MOZ_SPELLCHECK
+     if (mTextServicesDocument && NS_SUCCEEDED(rv)) {
+       RefPtr<TextServicesDocument> textServicesDocument = mTextServicesDocument;
+       textServicesDocument->DidDeleteContent(aContent);
+     }
++#endif
+   } else {
+     rv = NS_ERROR_FAILURE;
+   }
+@@ -3030,6 +3064,7 @@
+     return NS_ERROR_INVALID_ARG;
+   }
+ 
++#ifdef MOZ_SPELLCHECK
+   // If given edit action listener is text services document for the inline
+   // spell checker, store it as reference of concrete class for performance
+   // reason.
+@@ -3049,6 +3084,7 @@
+       }
+     }
+   }
++#endif
+ 
+   // Make sure the listener isn't already on the list
+   if (!mActionListeners.Contains(aListener)) {
+@@ -3067,10 +3103,12 @@
+     return NS_ERROR_INVALID_ARG;
+   }
+ 
++#ifdef MOZ_SPELLCHECK
+   if (static_cast<nsIEditActionListener*>(mTextServicesDocument) == aListener) {
+     mTextServicesDocument = nullptr;
+     return NS_OK;
+   }
++#endif
+ 
+   NS_WARNING_ASSERTION(mActionListeners.Length() != 1,
+                        "All nsIEditActionListeners have been removed, this "
+@@ -5641,6 +5679,7 @@
+         *this, EditorRawDOMPoint(deleteContent));
+   }
+ 
++#ifdef MOZ_SPELLCHECK
+   if (mTextServicesDocument && NS_SUCCEEDED(rv) && deleteContent &&
+       !deleteCharData) {
+     RefPtr<TextServicesDocument> textServicesDocument = mTextServicesDocument;
+@@ -5649,6 +5688,7 @@
+         destroyedByTransaction || !Destroyed(),
+         "TextServicesDocument::DidDeleteContent() must not destroy the editor");
+   }
++#endif
+ 
+   if (!mActionListeners.IsEmpty() && deleteContent && !deleteCharData) {
+     for (auto& listener : mActionListeners.Clone()) {
+@@ -6028,6 +6068,7 @@
+ nsresult EditorBase::HandleInlineSpellCheck(
+     const EditorDOMPoint& aPreviouslySelectedStart,
+     const AbstractRange* aRange) {
++#ifdef MOZ_SPELLCHECK
+   MOZ_ASSERT(IsEditActionDataAvailable());
+ 
+   if (!mInlineSpellChecker) {
+@@ -6045,6 +6086,9 @@
+       NS_SUCCEEDED(rv),
+       "mozInlineSpellChecker::SpellCheckAfterEditorChange() failed");
+   return rv;
++#else
++  return NS_OK;
++#endif
+ }
+ 
+ Element* EditorBase::FindSelectionRoot(const nsINode& aNode) const {
+@@ -6526,6 +6570,7 @@
+     return;
+   }
+ 
++#ifdef MOZ_SPELLCHECK
+   mSpellCheckerDictionaryUpdated = false;
+   if (mInlineSpellChecker && CanEnableSpellCheck()) {
+     DebugOnly<nsresult> rvIgnored =
+@@ -6535,6 +6580,8 @@
+         "mozInlineSpellChecker::UpdateCurrentDictionary() failed, but ignored");
+     mSpellCheckerDictionaryUpdated = true;
+   }
++#endif
++
+   if (!CanKeepHandlingFocusEvent(aFocusEventTargetNode)) [[unlikely]] {
+     return;
+   }
+diff --git a/editor/libeditor/EditorBase.h b/editor/libeditor/EditorBase.h
+--- a/editor/libeditor/EditorBase.h
++++ b/editor/libeditor/EditorBase.h
+@@ -43,7 +43,9 @@
+ 
+ #include <tuple>  // for std::tuple
+ 
++#ifdef MOZ_SPELLCHECK
+ class mozInlineSpellChecker;
++#endif
+ class nsAtom;
+ class nsCaret;
+ class nsIContent;
+@@ -70,7 +72,9 @@
+ class PresShell;
+ class TextComposition;
+ class TextInputListener;
++#ifdef MOZ_SPELLCHECK
+ class TextServicesDocument;
++#endif
+ struct LimitersAndCaretData;
+ namespace dom {
+ class AbstractRange;
+@@ -3034,9 +3038,11 @@
+   // MIME type of the doc we are editing.
+   nsString mContentMIMEType;
+ 
++#ifdef MOZ_SPELLCHECK
+   RefPtr<mozInlineSpellChecker> mInlineSpellChecker;
+   // Reference to text services document for mInlineSpellChecker.
+   RefPtr<TextServicesDocument> mTextServicesDocument;
++#endif
+ 
+   RefPtr<TransactionManager> mTransactionManager;
+   // Cached root node.
+@@ -3111,8 +3117,10 @@
+   bool mIsInEditSubAction;
+   // Whether caret is hidden forcibly.
+   bool mHidingCaret;
++#ifdef MOZ_SPELLCHECK
+   // Whether spellchecker dictionary is initialized after focused.
+   bool mSpellCheckerDictionaryUpdated;
++#endif
+   // Whether we are an HTML editor class.
+   bool mIsHTMLEditorClass;
+ 
+diff --git a/editor/libeditor/HTMLEditor.cpp b/editor/libeditor/HTMLEditor.cpp
+--- a/editor/libeditor/HTMLEditor.cpp
++++ b/editor/libeditor/HTMLEditor.cpp
+@@ -36,7 +36,9 @@
+ #include "mozilla/FlushType.h"
+ #include "mozilla/IMEStateManager.h"
+ #include "mozilla/IntegerRange.h"  // for IntegerRange
++#ifdef MOZ_SPELLCHECK
+ #include "mozilla/mozInlineSpellChecker.h"
++#endif
+ #include "mozilla/Preferences.h"
+ #include "mozilla/PresShell.h"
+ #include "mozilla/StaticPrefs_editor.h"
+@@ -46,7 +48,9 @@
+ #include "mozilla/TextControlElement.h"
+ #include "mozilla/TextEditor.h"
+ #include "mozilla/TextEvents.h"
++#ifdef MOZ_SPELLCHECK
+ #include "mozilla/TextServicesDocument.h"
++#endif
+ #include "mozilla/ToString.h"
+ #include "mozilla/css/Loader.h"
+ #include "mozilla/dom/AncestorIterator.h"
+@@ -5671,6 +5675,7 @@
+   TopLevelEditSubActionDataRef().DidJoinContents(
+       *this, aTransaction.CreateJoinedPoint<EditorRawDOMPoint>());
+ 
++#ifdef MOZ_SPELLCHECK
+   if (NS_SUCCEEDED(aDoJoinNodesResult)) {
+     if (RefPtr<TextServicesDocument> textServicesDocument =
+             mTextServicesDocument) {
+@@ -5679,6 +5684,7 @@
+           *aTransaction.GetRemovedContent());
+     }
+   }
++#endif
+ 
+   if (!mActionListeners.IsEmpty()) {
+     for (auto& listener : mActionListeners.Clone()) {
+@@ -5952,6 +5958,7 @@
+   TopLevelEditSubActionDataRef().WillDeleteContent(*this, aContentToMove);
+ 
+   nsresult rv = DoTransactionInternal(moveNodeTransaction);
++#ifdef MOZ_SPELLCHECK
+   if (NS_SUCCEEDED(rv)) {
+     if (mTextServicesDocument) {
+       const OwningNonNull<TextServicesDocument> textServicesDocument =
+@@ -5959,6 +5966,7 @@
+       textServicesDocument->DidDeleteContent(aContentToMove);
+     }
+   }
++#endif
+ 
+   if (!mActionListeners.IsEmpty()) {
+     for (auto& listener : mActionListeners.Clone()) {
+@@ -6049,6 +6057,7 @@
+ 
+   nsresult rv = DoTransactionInternal(moveSiblingsTransaction);
+   Maybe<CopyableAutoTArray<OwningNonNull<nsIContent>, 64>> movedSiblings;
++#ifdef MOZ_SPELLCHECK
+   if (NS_SUCCEEDED(rv)) {
+     if (mTextServicesDocument) {
+       movedSiblings.emplace(moveSiblingsTransaction->TargetSiblings());
+@@ -6060,6 +6069,7 @@
+       }
+     }
+   }
++#endif
+ 
+   if (!mActionListeners.IsEmpty()) {
+     if (!movedSiblings) {
+diff --git a/editor/libeditor/HTMLEditorMutationObserver.cpp b/editor/libeditor/HTMLEditorMutationObserver.cpp
+--- a/editor/libeditor/HTMLEditorMutationObserver.cpp
++++ b/editor/libeditor/HTMLEditorMutationObserver.cpp
+@@ -18,7 +18,9 @@
+ #include "mozilla/RefPtr.h"
+ #include "mozilla/dom/AncestorIterator.h"
+ #include "mozilla/dom/Element.h"
++#ifdef MOZ_SPELLCHECK
+ #include "mozInlineSpellChecker.h"
++#endif
+ #include "nsContentUtils.h"
+ #include "nsIContent.h"
+ #include "nsIContentInlines.h"
+@@ -387,6 +389,7 @@
+         NS_SUCCEEDED(rv),
+         "HTMLEditor::RunOrScheduleOnModifyDocument() failed, but ignored");
+ 
++#ifdef MOZ_SPELLCHECK
+     // Update spellcheck for only the newly-inserted node (bug 743819)
+     if (mInlineSpellChecker) {
+       nsIContent* endContent = aChild;
+@@ -416,6 +419,7 @@
+           rvIgnored == NS_ERROR_NOT_INITIALIZED || NS_SUCCEEDED(rvIgnored),
+           "mozInlineSpellChecker::SpellCheckRange() failed, but ignored");
+     }
++#endif
+   }
+ }
+ 
+@@ -485,6 +489,7 @@
+   if (MOZ_LOG_TEST(gHTMLEditorMutationLog, LogLevel::Info)) {
+     MaybeLogCharacterDataChanged(aContent, aInfo);
+   }
++#ifdef MOZ_SPELLCHECK
+   if (!mInlineSpellChecker || !aContent->IsEditable() ||
+       GetTopLevelEditSubAction() != EditSubAction::eNone) {
+     return;
+@@ -498,6 +503,7 @@
+   RefPtr<nsRange> range = nsRange::Create(aContent);
+   range->SelectNodesInContainer(parent, aContent, aContent);
+   DebugOnly<nsresult> rvIgnored = mInlineSpellChecker->SpellCheckRange(range);
++#endif
+ }
+ 
+ nsresult HTMLEditor::RunOrScheduleOnModifyDocument(
+diff --git a/editor/libeditor/TextEditor.cpp b/editor/libeditor/TextEditor.cpp
+--- a/editor/libeditor/TextEditor.cpp
++++ b/editor/libeditor/TextEditor.cpp
+@@ -28,7 +28,9 @@
+ #include "mozilla/StaticPrefs_editor.h"
+ #include "mozilla/TextComposition.h"
+ #include "mozilla/TextEvents.h"
++#ifdef MOZ_SPELLCHECK
+ #include "mozilla/TextServicesDocument.h"
++#endif
+ #include "mozilla/Try.h"
+ #include "mozilla/dom/CharacterDataBuffer.h"
+ #include "mozilla/dom/Event.h"
+diff --git a/editor/libeditor/gtest/moz.build b/editor/libeditor/gtest/moz.build
+--- a/editor/libeditor/gtest/moz.build
++++ b/editor/libeditor/gtest/moz.build
+@@ -10,7 +10,6 @@
+     "/dom/base",
+     "/dom/html",
+     "/editor/libeditor",
+-    "/extensions/spellcheck/src",
+     "/layout/generic",
+     "/layout/style",
+     "/layout/tables",
+@@ -20,3 +19,6 @@
+ include("/ipc/chromium/chromium-config.mozbuild")
+ 
+ FINAL_LIBRARY = "xul-gtest"
++
++if CONFIG["MOZ_SPELLCHECK"]:
++    LOCAL_INCLUDES += ["/extensions/spellcheck/src"]
+diff --git a/editor/libeditor/moz.build b/editor/libeditor/moz.build
+--- a/editor/libeditor/moz.build
++++ b/editor/libeditor/moz.build
+@@ -92,7 +92,6 @@
+ LOCAL_INCLUDES += [
+     "/dom/base",
+     "/dom/html",
+-    "/extensions/spellcheck/src",
+     "/layout/generic",
+     "/layout/style",
+     "/layout/tables",
+@@ -105,3 +104,6 @@
+ 
+ with Files("tests/*1151186*"):
+     BUG_COMPONENT = ("Core", "DOM: UI Events & Focus Handling")
++
++if CONFIG["MOZ_SPELLCHECK"]:
++    LOCAL_INCLUDES += ["/extensions/spellcheck/src"]
+diff --git a/editor/moz.build b/editor/moz.build
+--- a/editor/moz.build
++++ b/editor/moz.build
+@@ -24,9 +24,10 @@
+ 
+ XPIDL_MODULE = "editor"
+ 
+-TESTING_JS_MODULES += [
+-    "AsyncSpellCheckTestHelper.sys.mjs",
+-]
++if CONFIG["MOZ_SPELLCHECK"]:
++    TESTING_JS_MODULES += [
++        "AsyncSpellCheckTestHelper.sys.mjs",
++    ]
+ 
+ with Files("**"):
+     BUG_COMPONENT = ("Core", "DOM: Editor")
+diff --git a/editor/spellchecker/moz.build b/editor/spellchecker/moz.build
+--- a/editor/spellchecker/moz.build
++++ b/editor/spellchecker/moz.build
+@@ -2,9 +2,10 @@
+ # License, v. 2.0. If a copy of the MPL was not distributed with this
+ # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ 
+-MOCHITEST_MANIFESTS += ["tests/mochitest.toml"]
++if CONFIG["MOZ_SPELLCHECK"]:
++    MOCHITEST_MANIFESTS += ["tests/mochitest.toml"]
+ 
+-MOCHITEST_CHROME_MANIFESTS += ["tests/chrome.toml"]
++    MOCHITEST_CHROME_MANIFESTS += ["tests/chrome.toml"]
+ 
+ XPIDL_SOURCES += [
+     "nsIInlineSpellChecker.idl",
+@@ -12,17 +13,18 @@
+ 
+ XPIDL_MODULE = "txtsvc"
+ 
+-EXPORTS.mozilla += [
+-    "EditorSpellCheck.h",
+-    "TextServicesDocument.h",
+-]
++if CONFIG["MOZ_SPELLCHECK"]:
++    EXPORTS.mozilla += [
++        "EditorSpellCheck.h",
++        "TextServicesDocument.h",
++    ]
+ 
+-UNIFIED_SOURCES += [
+-    "EditorSpellCheck.cpp",
+-    "FilteredContentIterator.cpp",
+-    "nsComposeTxtSrvFilter.cpp",
+-    "TextServicesDocument.cpp",
+-]
++    UNIFIED_SOURCES += [
++        "EditorSpellCheck.cpp",
++        "FilteredContentIterator.cpp",
++        "nsComposeTxtSrvFilter.cpp",
++        "TextServicesDocument.cpp",
++    ]
+ 
+ LOCAL_INCLUDES += [
+     # For stop exposing libeditor's headers, allow to refer them directly
+diff --git a/js/xpconnect/src/XPCComponents.cpp b/js/xpconnect/src/XPCComponents.cpp
+--- a/js/xpconnect/src/XPCComponents.cpp
++++ b/js/xpconnect/src/XPCComponents.cpp
+@@ -49,7 +49,9 @@
+ #include "nsScriptError.h"
+ #include "GeckoProfiler.h"
+ #include "ProfilerControl.h"
++#ifdef MOZ_SPELLCHECK
+ #include "mozilla/EditorSpellCheck.h"
++#endif
+ #include "nsCommandLine.h"
+ #include "nsCommandParams.h"
+ #include "nsPersistentProperties.h"
+@@ -2349,9 +2351,14 @@
+ NS_IMETHODIMP
+ nsXPCComponents_Utils::CreateSpellChecker(nsIEditorSpellCheck** aSpellChecker) {
+   NS_ENSURE_ARG_POINTER(aSpellChecker);
++#ifdef MOZ_SPELLCHECK
+   nsCOMPtr<nsIEditorSpellCheck> spellChecker = new mozilla::EditorSpellCheck();
+   spellChecker.forget(aSpellChecker);
+   return NS_OK;
++#else
++  *aSpellChecker = nullptr;
++  return NS_ERROR_NOT_AVAILABLE;
++#endif
+ }
+ 
+ NS_IMETHODIMP
+diff --git a/mobile/shared/actors/ContentDelegateChild.sys.mjs b/mobile/shared/actors/ContentDelegateChild.sys.mjs
+--- a/mobile/shared/actors/ContentDelegateChild.sys.mjs
++++ b/mobile/shared/actors/ContentDelegateChild.sys.mjs
+@@ -11,7 +11,6 @@
+   selectedTextURL: "resource://gre/modules/DesktopAddressInput.sys.mjs",
+   ManifestObtainer: "resource://gre/modules/ManifestObtainer.sys.mjs",
+   SelectionUtils: "resource://gre/modules/SelectionUtils.sys.mjs",
+-  SpellCheckHelper: "resource://gre/modules/InlineSpellChecker.sys.mjs",
+   WebNavigationFrames: "resource://gre/modules/WebNavigationFrames.sys.mjs",
+ });
+ 
+@@ -132,21 +131,25 @@
+     );
+   }
+ 
+-  #getSelection(aElement, aEditFlags) {
+-    if (aEditFlags & lazy.SpellCheckHelper.TEXTINPUT) {
+-      return aElement?.editor?.selection;
+-    }
+-
+-    return this.contentWindow.getSelection();
+-  }
+-
+-  #getSelectionBoundingRect(aFocusedElement, aEditFlags) {
+-    const selection = this.#getSelection(aFocusedElement, aEditFlags);
++  #isTextInput(element) {
++    const win = this.contentWindow;
++    return win.HTMLTextAreaElement.isInstance(element) ||
++      (win.HTMLInputElement.isInstance(element) &&
++        (element.mozIsTextField(false) || element.type === "number"));
++  }
++
++  #getSelection(element) {
++    return this.#isTextInput(element)
++      ? element.editor?.selection
++      : this.contentWindow.getSelection();
++  }
++
++  #getSelectionBoundingRect(focusedElement) {
++    const selection = this.#getSelection(focusedElement);
+     if (!selection || selection.isCollapsed || selection.rangeCount != 1) {
+       return null;
+     }
+-    const range = selection.getRangeAt(0);
+-    return range.getBoundingClientRect();
++    return selection.getRangeAt(0).getBoundingClientRect();
+   }
+ 
+   /**
+@@ -168,15 +171,12 @@
+     const focusedElement =
+       Services.focus.focusedElement || aEvent.composedTarget;
+ 
+-    const editFlags = lazy.SpellCheckHelper.isEditable(focusedElement, win);
+-    const selectionEditable = !!(
+-      editFlags &
+-      (lazy.SpellCheckHelper.EDITABLE | lazy.SpellCheckHelper.CONTENTEDITABLE)
+-    );
+-    const boundingClientRect = this.#getSelectionBoundingRect(
+-      focusedElement,
+-      editFlags
+-    );
++    const textInput = this.#isTextInput(focusedElement);
++    const selectionEditable = textInput
++      ? !focusedElement.readOnly
++      : Boolean(focusedElement?.isContentEditable ||
++          (win.document.designMode === "on" && focusedElement?.matches(":read-write")));
++    const boundingClientRect = this.#getSelectionBoundingRect(focusedElement);
+ 
+     const caretEvent = new CaretStateChangedEvent("mozcaretstatechanged", {
+       bubbles: true,
+@@ -193,7 +193,7 @@
+ 
+     // If selection is changed, or focus is changed, dismiss action menu
+     const eventTarget = (() => {
+-      if (editFlags & lazy.SpellCheckHelper.TEXTINPUT) {
++      if (textInput) {
+         return focusedElement;
+       }
+       return this.contentWindow.document;
+diff --git a/toolkit/actors/moz.build b/toolkit/actors/moz.build
+--- a/toolkit/actors/moz.build
++++ b/toolkit/actors/moz.build
+@@ -55,8 +55,6 @@
+     "FindBarChild.sys.mjs",
+     "FindBarParent.sys.mjs",
+     "FinderChild.sys.mjs",
+-    "InlineSpellCheckerChild.sys.mjs",
+-    "InlineSpellCheckerParent.sys.mjs",
+     "KeyPressEventModelCheckerChild.sys.mjs",
+     "NetErrorChild.sys.mjs",
+     "NetErrorParent.sys.mjs",
+@@ -97,3 +95,9 @@
+     "InputPickerChildCommon.sys.mjs",
+     "InputPickerParentCommon.sys.mjs",
+ ]
++
++if CONFIG["MOZ_SPELLCHECK"]:
++    EXTRA_JS_MODULES += [
++        "InlineSpellCheckerChild.sys.mjs",
++        "InlineSpellCheckerParent.sys.mjs",
++    ]
+diff --git a/toolkit/components/extensions/Extension.sys.mjs b/toolkit/components/extensions/Extension.sys.mjs
+--- a/toolkit/components/extensions/Extension.sys.mjs
++++ b/toolkit/components/extensions/Extension.sys.mjs
+@@ -82,10 +82,14 @@
+     service: "@mozilla.org/addons/addon-manager-startup;1",
+     iid: Ci.amIAddonManagerStartup,
+   },
+-  spellCheck: {
+-    service: "@mozilla.org/spellchecker/engine;1",
+-    iid: Ci.mozISpellCheckingEngine,
+-  },
++  ...(AppConstants.MOZ_SPELLCHECK
++    ? {
++        spellCheck: {
++          service: "@mozilla.org/spellchecker/engine;1",
++          iid: Ci.mozISpellCheckingEngine,
++        },
++      }
++    : {}),
+ 
+   processCount: { pref: "dom.ipc.processCount.extension", default: 1 },
+ 
+@@ -4615,6 +4619,9 @@
+   }
+ 
+   async startup() {
++    if (!AppConstants.MOZ_SPELLCHECK) {
++      throw new Error("Built-in browser spellchecking is unavailable");
++    }
+     this.dictionaries = {};
+     for (let [lang, path] of Object.entries(this.startupData.dictionaries)) {
+       let uri = Services.io.newURI(
+@@ -4631,7 +4638,7 @@
+   }
+ 
+   async shutdown(reason) {
+-    if (reason !== "APP_SHUTDOWN") {
++    if (AppConstants.MOZ_SPELLCHECK && reason !== "APP_SHUTDOWN") {
+       lazy.AddonManagerPrivate.unregisterDictionaries(this.dictionaries);
+     }
+   }
+diff --git a/toolkit/content/widgets/moz-input-box.js b/toolkit/content/widgets/moz-input-box.js
+--- a/toolkit/content/widgets/moz-input-box.js
++++ b/toolkit/content/widgets/moz-input-box.js
+@@ -7,6 +7,10 @@
+ // This is loaded into chrome windows with the subscript loader. Wrap in
+ // a block to prevent accidentally leaking globals onto `window`.
+ {
++  const { AppConstants } = ChromeUtils.importESModule(
++    "resource://gre/modules/AppConstants.sys.mjs"
++  );
++
+   const cachedFragments = {
+     get editMenuItems() {
+       return `
+@@ -70,7 +74,7 @@
+     }
+ 
+     _initUI() {
+-      this.spellcheck = this.hasAttribute("spellcheck");
++      this.spellcheck = AppConstants.MOZ_SPELLCHECK && this.hasAttribute("spellcheck");
+       if (this.menupopup) {
+         this.menupopup.remove();
+       }
+@@ -189,6 +193,9 @@
+     }
+ 
+     get spellCheckerUI() {
++      if (!AppConstants.MOZ_SPELLCHECK) {
++        return null;
++      }
+       if (!this._spellCheckInitialized) {
+         this._spellCheckInitialized = true;
+ 
+diff --git a/toolkit/modules/ActorManagerParent.sys.mjs b/toolkit/modules/ActorManagerParent.sys.mjs
+--- a/toolkit/modules/ActorManagerParent.sys.mjs
++++ b/toolkit/modules/ActorManagerParent.sys.mjs
+@@ -683,6 +683,10 @@
+  * Note that turning on page data collection for snapshots currently disables
+  * collection of generic page info for normal history entries. See bug 1740234.
+  */
++if (!AppConstants.MOZ_SPELLCHECK) {
++  delete JSWINDOWACTORS.InlineSpellChecker;
++}
++
+ if (!Services.prefs.getBoolPref("browser.pagedata.enabled", false)) {
+   JSWINDOWACTORS.ContentMeta = {
+     parent: {
+diff --git a/toolkit/modules/AppConstants.sys.mjs b/toolkit/modules/AppConstants.sys.mjs
+--- a/toolkit/modules/AppConstants.sys.mjs
++++ b/toolkit/modules/AppConstants.sys.mjs
+@@ -219,6 +219,13 @@
+   MOZ_WEBEXT_WEBIDL_ENABLED: @MOZ_WEBEXT_WEBIDL_ENABLED_BOOL@,
+ 
+   MOZ_GECKOVIEW_HISTORY: @MOZ_GECKOVIEW_HISTORY_BOOL@,
++
++  MOZ_SPELLCHECK:
++#ifdef MOZ_SPELLCHECK
++    true,
++#else
++    false,
++#endif
+ 
+   MOZ_LOCAL_ML:
+ #ifdef MOZ_LOCAL_ML
+diff --git a/toolkit/modules/moz.build b/toolkit/modules/moz.build
+--- a/toolkit/modules/moz.build
++++ b/toolkit/modules/moz.build
+@@ -174,8 +174,6 @@
+     "HiddenFrame.sys.mjs",
+     "IgnoreLists.sys.mjs",
+     "IndexedDB.sys.mjs",
+-    "InlineSpellChecker.sys.mjs",
+-    "InlineSpellCheckerContent.sys.mjs",
+     "Integration.sys.mjs",
+     "JSONFile.sys.mjs",
+     "JsonSchema.sys.mjs",
+@@ -384,3 +382,9 @@
+     "PrefUtils.sys.mjs",
+     "WebAuthnPromptHelper.sys.mjs",
+ ]
++
++if CONFIG["MOZ_SPELLCHECK"]:
++    EXTRA_JS_MODULES += [
++        "InlineSpellChecker.sys.mjs",
++        "InlineSpellCheckerContent.sys.mjs",
++    ]
+diff --git a/toolkit/moz.configure b/toolkit/moz.configure
+--- a/toolkit/moz.configure
++++ b/toolkit/moz.configure
+@@ -4823,6 +4823,25 @@
+     set_config("MOZ_WINDOWS_RS_DIR", windows_rs_dir)
+ 
+ 
++# Browser spellchecking
++# ==============================================================
++
++option(
++    "--disable-spellchecking",
++    help="Disable built-in browser spellchecking and dictionaries",
++)
++
++
++@depends("--disable-spellchecking")
++def spellchecking(value):
++    if value:
++        return True
++
++
++set_config("MOZ_SPELLCHECK", spellchecking)
++set_define("MOZ_SPELLCHECK", spellchecking)
++
++
+ # Local machine-learning runtime
+ # ==============================================================
+ 
+diff --git a/toolkit/mozapps/extensions/internal/XPIDatabase.sys.mjs b/toolkit/mozapps/extensions/internal/XPIDatabase.sys.mjs
+--- a/toolkit/mozapps/extensions/internal/XPIDatabase.sys.mjs
++++ b/toolkit/mozapps/extensions/internal/XPIDatabase.sys.mjs
+@@ -2685,6 +2685,9 @@
+    *        True if the add-on should not be appDisabled
+    */
+   isUsableAddon(aAddon) {
++    if (aAddon.type === "dictionary" && !AppConstants.MOZ_SPELLCHECK) {
++      return false;
++    }
+     if (this.mustSign(aAddon.type) && !aAddon.isCorrectlySigned) {
+       logger.warn(`Add-on ${aAddon.id} is not correctly signed.`);
+       if (Services.prefs.getBoolPref(PREF_XPI_SIGNATURES_DEV_ROOT, false)) {
+diff --git a/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs b/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs
+--- a/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs
++++ b/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs
+@@ -45,15 +45,20 @@
+     "@mozilla.org/network/protocol;1?name=resource",
+     Ci.nsISubstitutingProtocolHandler,
+   ],
+-  spellCheck: [
+-    "@mozilla.org/spellchecker/engine;1",
+-    Ci.mozISpellCheckingEngine,
+-  ],
+   timerManager: [
+     "@mozilla.org/updates/timer-manager;1",
+     Ci.nsIUpdateTimerManager,
+   ],
+ });
++
++if (AppConstants.MOZ_SPELLCHECK) {
++  XPCOMUtils.defineLazyServiceGetters(lazy, {
++    spellCheck: [
++      "@mozilla.org/spellchecker/engine;1",
++      Ci.mozISpellCheckingEngine,
++    ],
++  });
++}
+ 
+ const nsIFile = Components.Constructor(
+   "@mozilla.org/file/local;1",
+@@ -85,7 +90,9 @@
+   "extensions.applicationBuiltins.allowedIds";
+ 
+ // Specify a list of valid built-in add-ons to load.
+-const BUILT_IN_ADDONS_URI = "chrome://browser/content/built_in_addons.json";
++const BUILT_IN_ADDONS_URI = AppConstants.MOZ_DESKTOP_EMBEDDER
++  ? "resource://gre/modules/built_in_addons.json"
++  : "chrome://browser/content/built_in_addons.json";
+ 
+ const DIR_EXTENSIONS = "extensions";
+ const DIR_SYSTEM_ADDONS = "features";
+@@ -2192,6 +2199,9 @@
+           break;
+ 
+         case "dictionary":
++          if (!AppConstants.MOZ_SPELLCHECK) {
++            throw new Error("Built-in browser spellchecking is unavailable");
++          }
+           this.scope = lazy.Dictionary.getBootstrapScope();
+           break;
+ 
+@@ -2711,6 +2721,9 @@
+    */
+   registerBuiltinDictionaries() {
+     this.dictionaries = {};
++    if (!AppConstants.MOZ_SPELLCHECK) {
++      return;
++    }
+     for (let [lang, path] of Object.entries(
+       this.builtInAddons.dictionaries || {}
+     )) {
+@@ -2732,6 +2745,9 @@
+    *        unregistered.
+    */
+   unregisterDictionaries(aDicts) {
++    if (!AppConstants.MOZ_SPELLCHECK) {
++      return;
++    }
+     let origDicts = lazy.spellCheck.dictionaries.slice();
+     let toRemove = [];
+ 
+@@ -2776,17 +2792,22 @@
+       logger.debug("startup");
+ 
+       this.builtInAddons = {};
+-      try {
+-        let url = Services.io.newURI(BUILT_IN_ADDONS_URI);
+-        let data = Cu.readUTF8URI(url);
+-        this.builtInAddons = JSON.parse(data);
+-      } catch (e) {
+-        if (AppConstants.DEBUG) {
+-          logger.debug("List of built-in add-ons is missing or invalid.", e);
++      this.dictionaries = {};
++      if (AppConstants.MOZ_SPELLCHECK || !AppConstants.MOZ_NAVIS_CORE) {
++        try {
++          let url = Services.io.newURI(BUILT_IN_ADDONS_URI);
++          let data = Cu.readUTF8URI(url);
++          this.builtInAddons = JSON.parse(data);
++        } catch (e) {
++          if (AppConstants.DEBUG) {
++            logger.debug("List of built-in add-ons is missing or invalid.", e);
++          }
+         }
+       }
+ 
+-      this.registerBuiltinDictionaries();
++      if (AppConstants.MOZ_SPELLCHECK) {
++        this.registerBuiltinDictionaries();
++      }
+ 
+       // Clear this at startup for xpcshell test restarts
+       this._telemetryDetails = {};
+diff --git a/toolkit/mozapps/extensions/moz.build b/toolkit/mozapps/extensions/moz.build
+--- a/toolkit/mozapps/extensions/moz.build
++++ b/toolkit/mozapps/extensions/moz.build
+@@ -22,34 +22,42 @@
+ 
+ XPIDL_MODULE = "extensions"
+ 
+-built_in_addons = "built_in_addons.json"
+-GENERATED_FILES += [built_in_addons]
+-manifest = GENERATED_FILES[built_in_addons]
+-manifest.script = "gen_built_in_addons.py"
+-# Force regeneration through `mach build faster`/`mach build`.
+-manifest.force = True
++if CONFIG["MOZ_SPELLCHECK"] or not CONFIG["MOZ_NAVIS_CORE"]:
++    built_in_addons = "built_in_addons.json"
++    GENERATED_FILES += [built_in_addons]
++    manifest = GENERATED_FILES[built_in_addons]
++    manifest.script = "gen_built_in_addons.py"
++    # Force regeneration through `mach build faster`/`mach build`.
++    manifest.force = True
+ 
+-if CONFIG["MOZ_BUILD_APP"] == "browser":
+-    manifest.flags = [
+-        "--builtin-addons=browser/chrome/browser/builtin-addons",
+-    ]
++    if CONFIG["MOZ_BUILD_APP"] == "browser":
++        manifest.flags = [
++            "--builtin-addons=browser/chrome/browser/builtin-addons",
++        ]
+ 
+-    FINAL_TARGET_FILES.browser.chrome.browser.content.browser += [
+-        "!%s" % built_in_addons,
+-    ]
+-elif CONFIG["MOZ_BUILD_APP"] == "mobile/android":
+-    FINAL_TARGET_FILES.chrome.chrome.content += [
+-        "!%s" % built_in_addons,
+-    ]
+-elif CONFIG["MOZ_BUILD_APP"] == "comm/mail":
+-    manifest.flags = [
+-        "--builtin-addons=chrome/messenger/builtin-addons",
+-    ]
++        FINAL_TARGET_FILES.browser.chrome.browser.content.browser += [
++            "!%s" % built_in_addons,
++        ]
++    elif CONFIG["MOZ_BUILD_APP"] == "mobile/android":
++        FINAL_TARGET_FILES.chrome.chrome.content += [
++            "!%s" % built_in_addons,
++        ]
++    elif CONFIG["MOZ_BUILD_APP"] == "comm/mail":
++        manifest.flags = [
++            "--builtin-addons=chrome/messenger/builtin-addons",
++        ]
+ 
+-# NOTE: used by Thunderbird to auto-install the default en-US dictionary.
+-FINAL_TARGET_FILES.chrome.browser.content += [
+-    "!%s" % built_in_addons,
+-]
++        FINAL_TARGET_FILES.chrome.browser.content += [
++            "!%s" % built_in_addons,
++        ]
++    elif CONFIG["MOZ_DESKTOP_EMBEDDER"]:
++        # Desktop embedders do not own Firefox's chrome://browser package.
++        # Keep the generated dictionary registry in the resource-visible
++        # modules directory so both unpacked builds and packaged OmniJars can
++        # resolve it through resource://gre.
++        FINAL_TARGET_FILES.modules += [
++            "!%s" % built_in_addons,
++        ]
+ 
+ EXTRA_PP_COMPONENTS += [
+     "extensions.manifest",
+diff --git a/toolkit/toolkit.mozbuild b/toolkit/toolkit.mozbuild
+--- a/toolkit/toolkit.mozbuild
++++ b/toolkit/toolkit.mozbuild
+@@ -126,11 +126,13 @@
+     "/tools/performance",
+     "/tools/power",
+     "/tools/profiler",
+-    "/extensions/spellcheck",
+     "/security/certverifier",
+     "/security/manager",
+     "/toolkit",
+ ]
++
++if CONFIG["MOZ_SPELLCHECK"]:
++    DIRS += ["/extensions/spellcheck"]
+ 
+ if CONFIG["MOZ_PREF_EXTENSIONS"]:
+     DIRS += ["/extensions/pref"]

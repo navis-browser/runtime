@@ -22,6 +22,7 @@ ac_add_options --disable-release
 ac_add_options --disable-crashreporter
 ac_add_options --disable-updater
 ac_add_options --disable-local-ml
+ac_add_options --disable-spellchecking
 ac_add_options --disable-eme-api
 ac_add_options --disable-web-push
 ac_add_options --disable-web-device-apis

@@ -51,7 +51,7 @@
       "invariants": [
         "Omitting --disable-local-ml preserves the selected ESR's normal behavior.",
         "Disabling local ML removes native runtimes as well as WebIDL and product entry points.",
-        "Android GeckoView does not package or register AI-feature and Translations modules or actors when local ML is disabled, and its AppConstants capability reports that state truthfully.",
+        "When local ML is disabled, GeckoView AI/product modules remain excluded. The later page-translation port independently retains only the translation backend and shared process host for Navis.",
         "Ordinary DOM, layout, networking, Fission, and sandbox behavior remain available."
       ],
       "port_review": "Review this final capability and its shared build/host registration together against the target Gecko pin. Preserve upstream fallback and the stated security/lifecycle boundaries; validate the complete ordered series, not an isolated partial build."
@@ -68,8 +68,7 @@
         "The locked application-built-in allowlist fails closed, accepts multiple IDs and retains the selected signature requirements.",
         "Profile packages enter through explicit product management, not filesystem sideload scans or WebDriver mutation.",
         "Management API policy, absent Firefox Add-ons Manager/default-theme resources and native-messaging exclusions remain intact.",
-        "Restart with Add-ons Disabled suspends Navis user-facing registered built-in, temporary and user extensions without disabling unrelated engine resources.",
-        "Dictionary resource registration is owned by the adjacent dictionary capability; shared XPI startup must retain both boundaries."
+        "Restart with Add-ons Disabled suspends Navis user-facing registered built-in, temporary and user extensions without disabling unrelated engine resources."
       ],
       "port_review": "Review this final capability and its shared build/host registration together against the target Gecko pin. Preserve upstream fallback and the stated security/lifecycle boundaries; validate the complete ordered series, not an isolated partial build."
     },
@@ -363,21 +362,6 @@
     },
     {
       "order": 18,
-      "id": "desktop-embedder-builtin-dictionary-registry",
-      "patch": "patches/gecko/0019-desktop-embedder-builtin-dictionary-registry.patch",
-      "sha256": "6d6a2b74e3dc9d92d20dd8d38c83e8f0a2baf3be7927f99d53ea9b6fc17c8bcf",
-      "classification": "final-capability-adapter",
-      "intent": "Register packaged Hunspell dictionaries through the product-neutral extension registry.",
-      "invariants": [
-        "Desktop Embedder builds package exactly one generated registry under resource://gre/modules so both unpacked trees and packaged OmniJars can resolve it alongside the resource://gre dictionary payloads.",
-        "Only the Desktop Embedder registry URI changes; Firefox, Android, Thunderbird and other Gecko products retain their selected-ESR locations and behavior.",
-        "The generated registry, rather than a Navis-specific hard-coded dictionary identity, remains the authority for built-in dictionary registration.",
-        "Missing or invalid registry data fails closed without restoring public dictionary installation or extension-management surfaces."
-      ],
-      "port_review": "Review this final capability and its shared build/host registration together against the target Gecko pin. Preserve upstream fallback and the stated security/lifecycle boundaries; validate the complete ordered series, not an isolated partial build."
-    },
-    {
-      "order": 19,
       "id": "desktop-embedder-material-error-page-presentation",
       "patch": "patches/gecko/0020-desktop-embedder-material-error-page-presentation.patch",
       "sha256": "78d0d2c2be58ea2041936724300d826ea47f2fcdc6a06337fac75d893c8aadf4",
@@ -393,7 +377,7 @@
       "port_review": "Review this final capability and its shared build/host registration together against the target Gecko pin. Preserve upstream fallback and the stated security/lifecycle boundaries; validate the complete ordered series, not an isolated partial build."
     },
     {
-      "order": 20,
+      "order": 19,
       "id": "unified-product-query-stripping-policy",
       "patch": "patches/gecko/0021-unified-product-query-stripping-policy.patch",
       "sha256": "6d66dc67a2066e380a4c3c11b7e3da8de1d9ca78071b8c0d7920b77629f2cb69",
@@ -409,10 +393,10 @@
       "port_review": "Review this final capability and its shared build/host registration together against the target Gecko pin. Preserve upstream fallback and the stated security/lifecycle boundaries; validate the complete ordered series, not an isolated partial build."
     },
     {
-      "order": 21,
+      "order": 20,
       "id": "page-devtools-hosts",
       "patch": "patches/gecko/0022-page-devtools-hosts.patch",
-      "sha256": "4b8b874f6b583878897e164170a152a8ff168ce78372e68ba516af42a3f3e354",
+      "sha256": "a434bb8b621021dc65766aa3c17563a968112dc8b9e191e3915b017509ba64fa",
       "classification": "final-capability-adapter",
       "intent": "Host upstream page DevTools on desktop and in-app Android, with retained typography, panel state, in-document popups and live responsive targets.",
       "invariants": [
@@ -421,12 +405,13 @@
         "Desktop/Android toolbox defaults, selected-panel behavior and locale registration remain consistent; explicit Inspect still selects the Inspector.",
         "Body/code/tool labels use the retained 14px tokens without toolbox zoom; Android uses in-document tooltips where native XUL popup widgets cannot render.",
         "Responsive Design operates on the existing content Session with original Gecko emulation actors, preserved toolbar/IME interaction and bounded cleanup.",
-        "Shared host commands and module registration reside in the Android runtime/build patches and must be reviewed alongside this host implementation."
+        "Shared host commands and module registration reside in the Android runtime/build patches and must be reviewed alongside this host implementation.",
+        "Compiled Debugger modules are generated in their object directories and installed through DevToolsModules manifests, so refreshing derived runtime staging cannot discard Console stack-rendering dependencies."
       ],
       "port_review": "Review this final capability and its shared build/host registration together against the target Gecko pin. Preserve upstream fallback and the stated security/lifecycle boundaries; validate the complete ordered series, not an isolated partial build."
     },
     {
-      "order": 22,
+      "order": 21,
       "id": "navis-product-brand-identity",
       "patch": "patches/gecko/0023-navis-product-brand-identity.patch",
       "sha256": "6f6e09d0a99110083d849473f50be7d4bd629864f4d0822a95fa67cb3bfa3be0",
@@ -449,7 +434,7 @@
       "port_review": "Review this final capability and its shared build/host registration together against the target Gecko pin. Preserve upstream fallback and the stated security/lifecycle boundaries; validate the complete ordered series, not an isolated partial build."
     },
     {
-      "order": 23,
+      "order": 22,
       "id": "direct-navis-android-runtime",
       "patch": "patches/gecko/0024-direct-navis-android-runtime.patch",
       "sha256": "aaaf99c52b586b3e28ff0c3210b54dc3a84279a7710712b3d62ce78f72f12d0f",
@@ -483,7 +468,7 @@
       "port_review": "Review the Android lifecycle, JNI/native and Gradle graphs, staged module/resource inventory and profile-selected child-service namespaces together against the selected Gecko pin. Preserve upstream GeckoView consumers and the stated Core, security and ownership boundaries; validate the complete ordered series and native Android startup, process isolation, crash and relaunch paths."
     },
     {
-      "order": 24,
+      "order": 23,
       "id": "android-webextensions-product-services",
       "patch": "patches/gecko/0025-android-webextensions-product-services.patch",
       "sha256": "b16a0a5c420d977721bd4edc5ee3f16f5dbca65b6ccd739e082c12eb1b2633bc",
@@ -501,7 +486,7 @@
       "port_review": "Review this final capability and its shared build/host registration together against the target Gecko pin. Preserve upstream fallback and the stated security/lifecycle boundaries; validate the complete ordered series, not an isolated partial build."
     },
     {
-      "order": 25,
+      "order": 24,
       "id": "android-product-settings-security",
       "patch": "patches/gecko/0026-android-product-settings-security.patch",
       "sha256": "2d4caf1db89e4e59b97fc87d88d7eb0a0b68d08290c9af8bd45e10e8a037e424",
@@ -517,7 +502,7 @@
       "port_review": "Review this final capability and its shared build/host registration together against the target Gecko pin. Preserve upstream fallback and the stated security/lifecycle boundaries; validate the complete ordered series, not an isolated partial build."
     },
     {
-      "order": 26,
+      "order": 25,
       "id": "android-download-storage",
       "patch": "patches/gecko/0027-android-download-storage.patch",
       "sha256": "e4c1fd0c8242ce28ca06de3d9b3221c536b3599f4d92ca8d010b5c4300f2c73b",
@@ -532,7 +517,7 @@
       "port_review": "Review this final capability and its shared build/host registration together against the target Gecko pin. Preserve upstream fallback and the stated security/lifecycle boundaries; validate the complete ordered series, not an isolated partial build."
     },
     {
-      "order": 27,
+      "order": 26,
       "id": "android-context-menu-actions",
       "patch": "patches/gecko/0028-android-context-menu-actions.patch",
       "sha256": "e98c0a1ad30415b304022c72b5b815e49539d7333f9eb82aacd78177c2136b7f",
@@ -546,7 +531,7 @@
       "port_review": "Review this final capability and its shared build/host registration together against the target Gecko pin. Preserve upstream fallback and the stated security/lifecycle boundaries; validate the complete ordered series, not an isolated partial build."
     },
     {
-      "order": 28,
+      "order": 27,
       "id": "android-file-picker-uploads",
       "patch": "patches/gecko/0029-android-file-picker-uploads.patch",
       "sha256": "338e48c3cb83aa321e673a6930ae051ad9a302b14bcec5ae22155c76665d6689",
@@ -559,7 +544,7 @@
       "port_review": "Review this final capability and its shared build/host registration together against the target Gecko pin. Preserve upstream fallback and the stated security/lifecycle boundaries; validate the complete ordered series, not an isolated partial build."
     },
     {
-      "order": 29,
+      "order": 28,
       "id": "android-favicon-projection",
       "patch": "patches/gecko/0030-android-favicon-projection.patch",
       "sha256": "8e8278645c2891c0fe2ce58d7878bf41289f89d8a70794ab9bd4bd9554f2f36a",
@@ -573,7 +558,7 @@
       "port_review": "Review this final capability and its shared build/host registration together against the target Gecko pin. Preserve upstream fallback and the stated security/lifecycle boundaries; validate the complete ordered series, not an isolated partial build."
     },
     {
-      "order": 30,
+      "order": 29,
       "id": "android-navigation-history",
       "patch": "patches/gecko/0031-android-navigation-history.patch",
       "sha256": "ca3c2e948a92574f7af18d2dd8874c3d9429d5b59897d1234250955848e61764",
@@ -587,7 +572,7 @@
       "port_review": "Review this final capability and its shared build/host registration together against the target Gecko pin. Preserve upstream fallback and the stated security/lifecycle boundaries; validate the complete ordered series, not an isolated partial build."
     },
     {
-      "order": 31,
+      "order": 30,
       "id": "android-extension-popup-lifecycle",
       "patch": "patches/gecko/0032-android-extension-popup-lifecycle.patch",
       "sha256": "fbd4f2830eae857639a993770b6b7a89aadeb7b20b3b90ed89b86ae43a88eb5c",
@@ -602,7 +587,7 @@
       "port_review": "Review this final capability and its shared build/host registration together against the target Gecko pin. Preserve upstream fallback and the stated security/lifecycle boundaries; validate the complete ordered series, not an isolated partial build."
     },
     {
-      "order": 32,
+      "order": 31,
       "id": "android-ime-transactions",
       "patch": "patches/gecko/0033-android-ime-transactions.patch",
       "sha256": "2ec56c4114a98a5d444cc3c186eb8f79bd6008f76f4dceabef7dfeae75bfe9a9",
@@ -619,7 +604,7 @@
       "port_review": "Review this final capability and its shared build/host registration together against the target Gecko pin. Preserve upstream fallback and the stated security/lifecycle boundaries; validate the complete ordered series, not an isolated partial build."
     },
     {
-      "order": 33,
+      "order": 32,
       "id": "android-password-document-lifecycle",
       "patch": "patches/gecko/0034-android-password-document-lifecycle.patch",
       "sha256": "c5611929b28ea1f90f45bea819559b1b4a008639ddec050481aa44e324b22990",
@@ -641,7 +626,7 @@
       "port_review": "Review this final capability and its shared build/host registration together against the target Gecko pin. Preserve upstream fallback and the stated security/lifecycle boundaries; validate the complete ordered series, not an isolated partial build."
     },
     {
-      "order": 34,
+      "order": 33,
       "id": "navis-offline-search-service",
       "patch": "patches/gecko/0035-navis-offline-search-service.patch",
       "sha256": "1f4308cc87ec0ebeab84826ece5fa8a090237a4cb3011987e29edbf88e801678",
@@ -662,7 +647,7 @@
       "port_review": "Review this final capability and its shared build/host registration together against the target Gecko pin. Preserve upstream fallback and the stated security/lifecycle boundaries; validate the complete ordered series, not an isolated partial build."
     },
     {
-      "order": 35,
+      "order": 34,
       "id": "download-launch-without-enterprise-policies",
       "patch": "patches/gecko/0036-download-launch-without-enterprise-policies.patch",
       "sha256": "67fb09d22ea57d340e8eaa4a20d4f05b2ed9bb3f294396b11ba8151c3ab5b42d",
@@ -677,7 +662,7 @@
       "port_review": "Review this final capability and its shared build/host registration together against the target Gecko pin. Preserve upstream fallback and the stated security/lifecycle boundaries; validate the complete ordered series, not an isolated partial build."
     },
     {
-      "order": 36,
+      "order": 35,
       "id": "android-site-permission-lifecycle",
       "patch": "patches/gecko/0037-android-site-permission-lifecycle.patch",
       "sha256": "3728c68b21b640fecf145c01c40708fd99269c5501cc82c7743db91bc6603bde",
@@ -695,7 +680,7 @@
       "port_review": "Review Android permission persistence, media actor shutdown, native transport event registration and token/epoch cancellation against the pinned ESR. Require native Android consent, stop, reset and cross-frame replay. Verify only offered camera/microphone sources can be selected and forged, stale or cancelled source choices cannot recreate a grant."
     },
     {
-      "order": 37,
+      "order": 36,
       "id": "request-origin-permission-ownership",
       "patch": "patches/gecko/0038-request-origin-permission-ownership.patch",
       "sha256": "6d95a85ebed0960ba7a0819ed91daed389311efc2201943d1a99ad1f69dbd2a5",
@@ -711,7 +696,7 @@
       "port_review": "Review native query and prompt principal selection, cross-process permission propagation and Permissions Policy rejection. Replay embedded grants/blocks and reset with independent top/frame origins on every required platform."
     },
     {
-      "order": 38,
+      "order": 37,
       "id": "media-error-parent-binding-dependency",
       "classification": "final-capability-adapter",
       "intent": "Make the MediaError parent type complete independently of generated unified binding order.",
@@ -724,7 +709,7 @@
       "sha256": "a6a01f713f79af58378d3e639d08444af5c7c5fdfc329ae00a2257b7a3a18044"
     },
     {
-      "order": 39,
+      "order": 38,
       "id": "excluded-web-api-graphs",
       "patch": "patches/gecko/0041-excluded-web-api-graphs.patch",
       "sha256": "6fce24fc43bce45943448464859fb51565c106513163600b4906d42ec0e65f75",
@@ -739,7 +724,7 @@
       "port_review": "Review disabled and upstream-enabled consumers together against the pinned Gecko graph, preserving exact IPC signatures and generated binding ownership."
     },
     {
-      "order": 40,
+      "order": 39,
       "id": "bundled-certificate-security",
       "patch": "patches/gecko/0042-bundled-certificate-security.patch",
       "sha256": "6ee3b9b5c7d8b14dbbb41735e9625b20956382cb4207bb09dd3fc676561c4c3d",
@@ -754,7 +739,7 @@
       "port_review": "Replay the complete hash-owned series independently. Verify first-handshake revocation with fresh and stale profiles offline, independent CT success/failure and expiry boundaries, fixed packaged-data identities and absence of service/attachment/signature requests on every target."
     },
     {
-      "order": 41,
+      "order": 40,
       "id": "context-menu-hover-lifecycle",
       "patch": "patches/gecko/0043-context-menu-hover-lifecycle.patch",
       "sha256": "563c68a0e0ec218133c3ce57a4a4018ad6077f92b55af95534f1db9449bf7dbd",
@@ -769,7 +754,7 @@
       "port_review": "Verify same-window ownership, moves outside the still-open menu over the originating target, other page targets and Fission frames, ordinary popup behavior, cancellation/command/click dismissal, repeated closure and restored hover. Pair sanitizer peers with actual target compilation, independent Runtime consumer and packaged native pointer replay; retain address-snapshot and stale-request tests."
     },
     {
-      "order": 42,
+      "order": 41,
       "id": "local-pdf-and-printing",
       "patch": "patches/gecko/0044-local-pdf-and-printing.patch",
       "sha256": "ed8a0de74b4c224bf4e023d607fc6d1e77744ff660fab8b32b869bcd18447959",
@@ -784,7 +769,7 @@
       "port_review": "Replay the whole ordered series, configure every target and verify reader/save/modified forms/print events, cancellation and native output. Preserve private origins, sandboxed downloads and stale-document denial."
     },
     {
-      "order": 43,
+      "order": 42,
       "id": "gtk-native-window-controls",
       "patch": "patches/gecko/0045-gtk-window-controls.patch",
       "sha256": "ebb91aab9e4ce49698e0c879a2b1d65d02d18dbb87283e34408dac1e87432983",
@@ -800,7 +785,7 @@
       "port_review": "Review the selected ESR GTK native-theme painting and widget-cache lifecycle together with the privileged window-appearance parser boundary. Validate complete-series preparation, native state/scale rendering, theme refresh, packaged control actions and the independent consumer; keep native visual acceptance separate."
     },
     {
-      "order": 44,
+      "order": 43,
       "id": "local-find-in-page",
       "patch": "patches/gecko/0046-find-in-page.patch",
       "sha256": "4a4016192b9a2f8fdad30f20cf7dd67cf7408e32bf642b2fc115f284f52c3544",
@@ -812,6 +797,67 @@
         "Navigation, presentation changes, crash and shutdown discard pending results and clear highlights. PDF shortcuts use only the authenticated viewer actor."
       ],
       "port_review": "Replay the complete series and verify module packaging, asynchronous count correlation, cross-frame forward/backward search, cancellation and cleanup on all three targets. Keep PDF reader find independent and local."
+    },
+    {
+      "order": 44,
+      "id": "spellchecking-capability-gate",
+      "patch": "patches/gecko/0047-spellchecking-gate.patch",
+      "sha256": "cfc746b0357807955ae58602dedac0b2c5cda1ab0bf981f59ff7a217bc4e2459",
+      "classification": "final-capability-adapter",
+      "intent": "Make built-in browser spellchecking optional without altering ordinary editing, input methods or other products by default.",
+      "invariants": [
+        "The default-on configure gate preserves normal upstream consumers; every Navis target selects --disable-spellchecking.",
+        "Disabled builds omit Hunspell, dictionaries, inline/editor checking implementations, native spellchecking services, remote IPC actors and packaged helper/actor modules.",
+        "Existing editor/XPConnect method signatures and inline-spellchecker IDL remain ABI declarations only; disabled factories return no instance or NS_ERROR_NOT_AVAILABLE.",
+        "Text edits, undo, selection, clipboard, Find and Android input-method composition remain independent of the spellchecking feature.",
+        "Navis does not fetch or generate a dictionary-only built-in registry when disabled; enabled generic desktop consumers retain the resource-visible registry and unrelated Firefox built-ins retain their normal manifest.",
+        "Dictionary add-ons are unusable when the engine is disabled; ordinary extensions and language packs retain their own unchanged lifecycle."
+      ],
+      "port_review": "Review native editor consumers, IPC serialization, add-on lazy service creation and package absence together. Verify both feature states and retained editing on each target; dictionaries or preferences alone do not prove exclusion."
+    },
+    {
+      "order": 45,
+      "id": "local-page-translations",
+      "patch": "patches/gecko/0048-local-page-translations.patch",
+      "sha256": "3fc03f1256397c514335b94c4a66c723e7197e24fd8c1231e10d5712e5406510",
+      "classification": "final-capability-adapter",
+      "intent": "Restore local Bergamot page translation with document-scoped actors, the existing inference process host and catalog-owned asset downloads.",
+      "invariants": [
+        "Navis desktop and Android use the same upstream local page translation engine, language detection and document mutation implementation.",
+        "General ONNX/llama inference, Firefox product pages and executable telemetry remain excluded; only shared process-host JavaScript is packaged.",
+        "Model catalogs are application-owned snapshots with verified Mozilla content signatures; runtime settings synchronization remains closed.",
+        "Only exact catalog-owned translation asset URLs may download, through the existing downloader with mandatory size/hash verification and verified cache reuse.",
+        "Actor, navigation, close, error, original-page reload and translation/find interactions remain document-scoped; no page text is uploaded."
+      ],
+      "port_review": "Review the matching pinned upstream translation/theme and shared-process/settings seams, replay the complete series and exercise the affected native behavior; source checks are not native acceptance."
+    },
+    {
+      "order": 46,
+      "id": "fluent-desktop-scrollbars",
+      "patch": "patches/gecko/0049-fluent-desktop-scrollbars.patch",
+      "sha256": "392b2575c8daa685034b0ee5ffe4d55627680223783b132de7ae39080daf4519",
+      "classification": "final-capability-adapter",
+      "intent": "Adapt Gecko native scrollbar drawing to the pinned Chrome desktop Fluent presentation while retaining native layout and interaction.",
+      "invariants": [
+        "An explicit style selects the existing Windows 11 renderer with fixed rounded desktop thumbs and hover/pressed feedback; upstream default styles retain their behavior.",
+        "Gecko retains layout, APZ, dragging, keyboard and wheel input, author scrollbar CSS, forced colors and DPI scaling.",
+        "Android retains touch-appropriate native indicators rather than desktop tracks and buttons."
+      ],
+      "port_review": "Review the matching pinned upstream translation/theme and shared-process/settings seams, replay the complete series and exercise the affected native behavior; source checks are not native acceptance."
+    },
+    {
+      "order": 47,
+      "id": "cancelled-reload-counter",
+      "patch": "patches/gecko/0050-cancelled-reload-counter.patch",
+      "sha256": "e3548a0e698dc04d3b94724814d5d3e4ff8fcb9c93951399269784f5efbead6c",
+      "classification": "upstream-correctness-fix",
+      "intent": "Release a native pending-reload count on cancelled or failed before-unload checks and rejected history IPC.",
+      "invariants": [
+        "A cancelled before-unload keeps its document and releases the pending request, so later accepted reloads are not suppressed.",
+        "The existing native reload, history, POST, cancellation and notification semantics remain authoritative; no application-level reload retry is introduced.",
+        "The asynchronous history reply owns the counter only after the request is handed off, and both resolution and rejection release that ownership."
+      ],
+      "port_review": "Review nsDocShell ReloadNavigable counter ownership against the pinned upstream and replay repeated cancellation followed by accepted and ordinary reloads. The included browser regression is for an upstream test-enabled harness; production native UI replay is recorded separately."
     }
   ]
 }

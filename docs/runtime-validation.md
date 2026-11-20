@@ -10,6 +10,7 @@ node tests/desktop-locale.mjs
 node tests/desktop-permission-policy.mjs
 node tests/desktop-site-permissions.mjs
 node tests/desktop-media-indicators.mjs
+node tests/tab-audio.mjs
 node --test tests/desktop-context-menu.mjs
 node --test tests/android-media-permission.test.mjs
 python3 -m unittest discover -s tests -p test_review_gecko_esr_update.py

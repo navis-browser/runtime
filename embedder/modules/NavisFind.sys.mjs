@@ -63,6 +63,8 @@ export class NavisFind {
     }
     const finder = this.#native();
     finder.onFindbarOpen();
+    this.#browser.navisFindOpen = true;
+    this.#translationFindState(true);
     const selection = await finder.getInitialSelection();
     if (!this.#isCurrent(document, generation)) throw cancelled();
     return Object.freeze({ presentation: "browser",
@@ -137,6 +139,8 @@ export class NavisFind {
       finder.onModalHighlightChange(false);
       finder.onHighlightAllChange(true);
       finder.onFindbarOpen();
+      this.#browser.navisFindOpen = true;
+      this.#translationFindState(true);
       await finder.doFind(again, {
         searchString: query, findBackwards: backwards, linksOnly: false, drawOutline: false,
       });
@@ -176,8 +180,19 @@ export class NavisFind {
     this.#cancel?.();
     this.#clearNative();
     this.#finder = null;
+    this.#browser.navisFindOpen = false;
+    this.#translationFindState(false);
     if (focus && !this.#closed && this.#browser.isConnected) this.#browser.focus();
     return true;
+  }
+
+  #translationFindState(open) {
+    try {
+      this.#browser.browsingContext?.currentWindowGlobal?.getExistingActor?.("Translations")
+        ?.sendAsyncMessage(open ? "Translations:FindBarOpen" : "Translations:FindBarClose");
+    } catch (error) {
+      if (!["NotFoundError", "InvalidStateError"].includes(error.name)) throw error;
+    }
   }
 
   close() {

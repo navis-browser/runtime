@@ -5,15 +5,9 @@
 import { selectedTextURL } from "resource://gre/modules/DesktopAddressInput.sys.mjs";
 import { E10SUtils } from "resource://gre/modules/E10SUtils.sys.mjs";
 import { ContentDOMReference } from "resource://gre/modules/ContentDOMReference.sys.mjs";
-import {
-  InlineSpellChecker,
-  SpellCheckHelper,
-} from "resource://gre/modules/InlineSpellChecker.sys.mjs";
 
 const MAX_URL_LENGTH = 4096;
 const MAX_SELECTION_LENGTH = 512;
-const MAX_SPELL_SUGGESTIONS = 5;
-const MAX_SPELL_SUGGESTION_LENGTH = 128;
 const OPENABLE_PROTOCOLS = new Set(["http:", "https:", "blob:"]);
 const ADDRESS_OPEN_COMMANDS = new Set([
   "open-link-new-tab",
@@ -47,7 +41,6 @@ export class DesktopContextMenuChild extends JSWindowActorChild {
   #document = null;
   #commands = new Map();
   #values = Object.freeze({});
-  #spellChecker = null;
 
   handleEvent(event) {
     if (event.type === "pointerdown") {
@@ -117,7 +110,6 @@ export class DesktopContextMenuChild extends JSWindowActorChild {
     event.preventDefault();
     event.stopPropagation();
 
-    const spellcheck = await this.#spellcheckItems(event, token, target);
     if (
       token !== this.#token ||
       this.#target !== target ||
@@ -125,14 +117,11 @@ export class DesktopContextMenuChild extends JSWindowActorChild {
       target.ownerDocument !== document ||
       !target.isConnected
     ) {
-      spellcheck.checker?.uninit();
       return;
     }
-    this.#spellChecker = spellcheck.checker;
     const items = [
-      ...this.#targetItems({ linkUrl, imageUrl, mediaUrl, media }),
+      ...this.#targetItems({ linkUrl, imageUrl, mediaUrl, image, media }),
       ...(selectionUrl ? [command("open-selection-new-tab", "selection")] : []),
-      ...spellcheck.items,
       ...this.#editItems(document, editable, hasSelection),
       command("inspect-element", "developer"),
     ];
@@ -143,7 +132,6 @@ export class DesktopContextMenuChild extends JSWindowActorChild {
       imageUrl: imageUrl?.href || "",
       mediaUrl: mediaUrl?.href || "",
       selectionUrl: selectionUrl || "",
-      spellSuggestions: Object.freeze(spellcheck.suggestions),
     });
 
     this.sendAsyncMessage("DesktopContextMenu:Show", {
@@ -157,9 +145,8 @@ export class DesktopContextMenuChild extends JSWindowActorChild {
         editable,
         password,
         hasSelection,
-        misspelled: spellcheck.suggestions.length > 0,
         link: Boolean(linkUrl),
-        image: Boolean(imageUrl),
+        image: Boolean(image),
         media: this.#mediaKind(media),
       },
       linkUrl: linkUrl?.href || "",
@@ -172,10 +159,17 @@ export class DesktopContextMenuChild extends JSWindowActorChild {
     });
   }
 
-  #targetItems({ linkUrl, imageUrl, mediaUrl, media }) {
+  #targetItems({ linkUrl, imageUrl, mediaUrl, image, media }) {
     const items = [];
     this.#appendAddressItems(items, "link", linkUrl);
-    this.#appendAddressItems(items, "image", imageUrl);
+    this.#appendAddressItems(
+      items,
+      "image",
+      imageUrl,
+      image
+        ? command("copy-image", "image", image.complete && image.naturalWidth > 0)
+        : null,
+    );
     if (!media) {
       return items;
     }
@@ -191,14 +185,14 @@ export class DesktopContextMenuChild extends JSWindowActorChild {
     return items;
   }
 
-  #appendAddressItems(items, kind, url) {
-    if (!url) {
-      return;
-    }
-    if (OPENABLE_PROTOCOLS.has(url.protocol)) {
+  #appendAddressItems(items, kind, url, contentItem = null) {
+    if (OPENABLE_PROTOCOLS.has(url?.protocol)) {
       items.push(command(`open-${kind}-new-tab`, kind));
     }
-    if (COPYABLE_PROTOCOLS.has(url.protocol)) {
+    if (contentItem) {
+      items.push(contentItem);
+    }
+    if (COPYABLE_PROTOCOLS.has(url?.protocol)) {
       items.push(command(`copy-${kind}-address`, kind));
     }
   }
@@ -218,84 +212,6 @@ export class DesktopContextMenuChild extends JSWindowActorChild {
       ...(hasSelection ? [command("copy", "edit")] : []),
       command("select-all", "edit"),
     ];
-  }
-
-  async #spellcheckItems(event, token, target) {
-    const editFlags = SpellCheckHelper.isEditable(
-      event.composedTarget,
-      this.contentWindow,
-    );
-    if (!(editFlags & SpellCheckHelper.SPELLCHECKABLE)) {
-      return { checker: null, items: [], suggestions: [] };
-    }
-
-    let editor = null;
-    if (editFlags & (SpellCheckHelper.TEXTAREA | SpellCheckHelper.INPUT)) {
-      editor = event.composedTarget.editor;
-    } else {
-      editor = this.contentWindow.docShell.editingSession.getEditorForWindow(
-        this.contentWindow,
-      );
-    }
-    if (!editor) {
-      return { checker: null, items: [], suggestions: [] };
-    }
-
-    const checker = new InlineSpellChecker(editor);
-    checker.initFromEvent(event.rangeParent, event.rangeOffset);
-    if (
-      !checker.canSpellCheck ||
-      !checker.enabled ||
-      checker.initialSpellCheckPending ||
-      !checker.overMisspelling
-    ) {
-      checker.uninit();
-      return { checker: null, items: [], suggestions: [] };
-    }
-
-    let candidates = [];
-    try {
-      candidates = await checker.mInlineSpellChecker.spellChecker.suggest(
-        checker.mMisspelling,
-        MAX_SPELL_SUGGESTIONS,
-      );
-    } catch {}
-    if (token !== this.#token || this.#target !== target) {
-      return { checker, items: [], suggestions: [] };
-    }
-
-    const suggestions = [];
-    const seen = new Set();
-    for (const candidate of candidates) {
-      if (
-        typeof candidate !== "string" ||
-        !candidate ||
-        candidate.length > MAX_SPELL_SUGGESTION_LENGTH ||
-        /[\u0000-\u001f\u007f]/u.test(candidate) ||
-        seen.has(candidate)
-      ) {
-        continue;
-      }
-      seen.add(candidate);
-      suggestions.push(candidate);
-      if (suggestions.length === MAX_SPELL_SUGGESTIONS) {
-        break;
-      }
-    }
-    if (!suggestions.length) {
-      checker.uninit();
-      return { checker: null, items: [], suggestions: [] };
-    }
-    return {
-      checker,
-      suggestions,
-      items: suggestions.map((suggestion, index) => ({
-        id: `spell-replace-${index}`,
-        group: "spelling",
-        enabled: true,
-        suggestion,
-      })),
-    };
   }
 
   #mediaKind(media) {
@@ -349,8 +265,6 @@ export class DesktopContextMenuChild extends JSWindowActorChild {
   }
 
   didDestroy() {
-    this.#spellChecker?.uninit();
-    this.#spellChecker = null;
     this.#target = null;
     this.#document = null;
     this.#commands.clear();
@@ -359,14 +273,6 @@ export class DesktopContextMenuChild extends JSWindowActorChild {
 
   #execute(commandId, target, values) {
     const document = this.#document;
-    if (/^spell-replace-[0-4]$/u.test(commandId)) {
-      const index = Number(commandId.at(-1));
-      const suggestion = values.spellSuggestions[index];
-      if (suggestion) {
-        this.#spellChecker?.replaceMisspelling(suggestion);
-      }
-      return;
-    }
     switch (commandId) {
       case "open-selection-new-tab":
         this.#openInNewTab(document, values.selectionUrl);
@@ -377,6 +283,21 @@ export class DesktopContextMenuChild extends JSWindowActorChild {
       case "open-image-new-tab":
         this.#openInNewTab(document, values.imageUrl);
         break;
+      case "copy-image": {
+        const editor = this.docShell.docViewer.QueryInterface(
+          Ci.nsIDocumentViewerEdit,
+        );
+        editor.setCommandNode(target);
+        try {
+          editor.copyImage(
+            Ci.nsIDocumentViewerEdit.COPY_IMAGE_DATA |
+              Ci.nsIDocumentViewerEdit.COPY_IMAGE_HTML,
+          );
+        } finally {
+          editor.setCommandNode(null);
+        }
+        break;
+      }
       case "open-media-new-tab":
         this.#openInNewTab(document, values.mediaUrl);
         break;
@@ -435,8 +356,6 @@ export class DesktopContextMenuChild extends JSWindowActorChild {
     this.#document = null;
     this.#commands.clear();
     this.#values = Object.freeze({});
-    this.#spellChecker?.uninit();
-    this.#spellChecker = null;
   }
 
   #normalizeTarget(target) {

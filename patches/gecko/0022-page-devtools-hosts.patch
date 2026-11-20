@@ -1308,3 +1308,36 @@ index 23e0b99085a71e2f7b984db7fb76edec0abbb89e..a6e441a174269ac489095e724e65bbc4
 +   skin/classic/global/icons/check-filled.svg               (../../shared/icons/check-filled.svg)
 +   skin/classic/global/icons/warning.svg                    (../../shared/icons/warning.svg)
 +#endif
+diff --git a/devtools/client/shared/build/node-templates.mozbuild b/devtools/client/shared/build/node-templates.mozbuild
+--- a/devtools/client/shared/build/node-templates.mozbuild
++++ b/devtools/client/shared/build/node-templates.mozbuild
+@@ -12,23 +12,18 @@
+             "File in directory provided to CompiledModules not allowed: " + RELATIVEDIR
+         )
+ 
+-    # HACK. Template export() propagation is janky so we have to re-implement the
+-    # logic for computing FINAL_TARGET from scratch. Here we emulate the
+-    # DIST_SUBDIR export in devtools/moz.build.
+-    if CONFIG["MOZ_BUILD_APP"] == "browser":
+-        final_target = "/dist/bin/browser"
+-    else:
+-        final_target = "/dist/bin"
+-
+-    final = "/".join([final_target, "chrome/devtools/modules", RELATIVEDIR])
+     # We have to insert a first entry as recursivemake overrides the first entry and we end up with empty files
+     # for the first file only.
+     GeneratedFile(
+         "node.stub",
+-        *[final + "/" + module for module in modules],
++        *modules,
+         script="/python/mozbuild/mozbuild/action/node.py",
+         entry_point="generate",
+         inputs=["/devtools/client/shared/build/build.js"]
+         + [module for module in modules],
+-        flags=["/".join([TOPOBJDIR, final])],
++        flags=[OBJDIR],
+     )
++
++    # Keep generated modules outside dist so install-root refreshes can restore
++    # them through the same manifests as ordinary DevTools modules.
++    DevToolsModules(*sorted(["!" + module for module in modules]))

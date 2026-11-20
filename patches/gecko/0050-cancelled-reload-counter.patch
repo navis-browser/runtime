@@ -1,0 +1,90 @@
+diff --git a/docshell/base/nsDocShell.cpp b/docshell/base/nsDocShell.cpp
+--- a/docshell/base/nsDocShell.cpp
++++ b/docshell/base/nsDocShell.cpp
+@@ -3961,6 +3961,9 @@
+   bool forceReload = IsForceReloadType(loadType);
+   if (!XRE_IsParentProcess()) {
+     ++mPendingReloadCount;
++    // Only a request handed to NotifyOnHistoryReload owns a pending count.
++    // PermitUnload may fail, destroy the viewer, or be cancelled by the user.
++    auto pendingReload = MakeScopeExit([&]() { --mPendingReloadCount; });
+     nsCOMPtr<nsIDocumentViewer> viewer(mDocumentViewer);
+     NS_ENSURE_STATE(viewer);
+ 
+@@ -4032,7 +4035,10 @@
+                            /* aNotifiedBeforeUnloadListeners */ true);
+           }
+         },
+-        [](mozilla::ipc::ResponseRejectReason) {});
++        [docShell](mozilla::ipc::ResponseRejectReason) {
++          --(docShell->mPendingReloadCount);
++        });
++    pendingReload.release();
+   } else {
+     // Parent process
+     bool canReload = false;
+diff --git a/docshell/test/browser/browser.toml b/docshell/test/browser/browser.toml
+--- a/docshell/test/browser/browser.toml
++++ b/docshell/test/browser/browser.toml
+@@ -353,6 +353,8 @@
+ ["browser_onbeforeunload_frame.js"]
+ support-files = ["head_browser_onbeforeunload.js"]
+ 
++["browser_reload_after_cancelled_beforeunload.js"]
++
+ ["browser_onbeforeunload_navigation.js"]
+ skip-if = [
+   "os == 'win' && opt", # bug 1300351
+diff --git a/docshell/test/browser/browser_reload_after_cancelled_beforeunload.js b/docshell/test/browser/browser_reload_after_cancelled_beforeunload.js
+new file mode 100644
+--- /dev/null
++++ b/docshell/test/browser/browser_reload_after_cancelled_beforeunload.js
+@@ -0,0 +1,48 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++const { PromptTestUtils } = ChromeUtils.importESModule(
++  "resource://testing-common/PromptTestUtils.sys.mjs"
++);
++
++add_task(async function reload_after_cancelled_beforeunload() {
++  await SpecialPowers.pushPrefEnv({
++    set: [["dom.require_user_interaction_for_beforeunload", false]],
++  });
++  const url = getRootDirectory(gTestPath).replace(
++    "chrome://mochitests/content", "https://example.com"
++  ) + "dummy_page.html";
++  await BrowserTestUtils.withNewTab(url, async browser => {
++    await SpecialPowers.spawn(browser, [], () => {
++      content.onbeforeunload = event => event.preventDefault();
++    });
++    const windowId = browser.browsingContext.currentWindowGlobal.innerWindowId;
++    for (let attempt = 0; attempt < 2; attempt++) {
++      const prompt = PromptTestUtils.handleNextPrompt(
++        browser,
++        { modalType: Services.prompt.MODAL_TYPE_CONTENT, promptType: "confirmEx" },
++        { buttonNumClick: 1 }
++      );
++      browser.reload();
++      await prompt;
++      is(browser.browsingContext.currentWindowGlobal.innerWindowId, windowId,
++         "Cancelling reload retains the current document");
++    }
++    const loaded = BrowserTestUtils.browserLoaded(browser, false, url);
++    const prompt = PromptTestUtils.handleNextPrompt(
++      browser,
++      { modalType: Services.prompt.MODAL_TYPE_CONTENT, promptType: "confirmEx" },
++      { buttonNumClick: 0 }
++    );
++    browser.reload();
++    await prompt;
++    await loaded;
++    isnot(browser.browsingContext.currentWindowGlobal.innerWindowId, windowId,
++          "Allowing reload after repeated cancellations replaces the document");
++    // The replacement has no handler and a later ordinary reload must also work.
++    const loadedAgain = BrowserTestUtils.browserLoaded(browser, false, url);
++    browser.reload();
++    await loadedAgain;
++  });
++});

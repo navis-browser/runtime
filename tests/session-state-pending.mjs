@@ -22,7 +22,7 @@ const { Runtime, Session } = vm.runInNewContext(`class Runtime {
   ${section("  async saveSessionState(", "  async clearSiteData(")}
 }
 class Session {
-  #browser = null; #closed = false; #state; #runtime; #contextMenuRequest = null;
+  #browser = null; #closed = false; #state; #runtime; #contextMenuRequest = null; #translations = null;
   hosts = 0; navigations = 0; fail = false;
   constructor() {
     this.#state = {url: "about:blank", pendingURL: null, navigationId: 0, loading: false, private: false};
