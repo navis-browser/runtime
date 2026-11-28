@@ -9,6 +9,7 @@ import { NavisFind } from "resource://gre/modules/NavisFind.sys.mjs";
 import { NavisTranslations } from "resource://gre/modules/NavisTranslations.sys.mjs";
 import { getDesktopPrinting } from "resource://gre/modules/DesktopPrinting.sys.mjs";
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 import { DesktopCertificateExceptions } from "resource://gre/modules/DesktopCertificateExceptions.sys.mjs";
 import { readDesktopCommandLineURIs } from "resource://gre/modules/DesktopCommandLine.sys.mjs";
 import { permissionFrames, permissionOrigins, resolvePermissionOrigin, stopPermissionMedia }
@@ -76,6 +77,18 @@ import { NavisProcessManager, getAdditionalSupportDiagnostics, getNavisLicenseTe
 // An untitled Core navigation stays language-neutral. Platform supplies the
 // localized "New tab" presentation.
 const DEFAULT_TITLE = "";
+const platformOpenedWindows = new WeakSet();
+const PDF_ZOOM_MESSAGE = Object.freeze({
+  in: "PDFJS:ZoomIn",
+  out: "PDFJS:ZoomOut",
+  reset: "PDFJS:ZoomReset",
+});
+const zoom = {};
+ChromeUtils.defineLazyGetter(zoom, "manager", () => {
+  const scope = { Services, XPCOMUtils, Components, Cr };
+  Services.scriptloader.loadSubScript("chrome://global/content/viewZoomOverlay.js", scope);
+  return scope.ZoomManager;
+});
 const EMPTY_EXTENSION_OMNIBOX_STATE = Object.freeze({
   active: false,
   defaultDescription: "",
@@ -2484,7 +2497,10 @@ export class EngineRuntime {
     if (!ownerWindow?.document) {
       throw new TypeError("getWindowState() requires a chrome window");
     }
-    return Object.freeze({ private: isPrivateWindow(ownerWindow) });
+    return Object.freeze({
+      private: isPrivateWindow(ownerWindow),
+      openedByPlatform: platformOpenedWindows.has(ownerWindow),
+    });
   }
 
   openPlatformWindow({ ownerWindow = null, uri, privateMode = false } = {}) {
@@ -2501,9 +2517,11 @@ export class EngineRuntime {
     // omits WS_THICKFRAME/resize and minimize capabilities from windows opened
     // after startup. Keep the native top-level contract explicit.
     const features = `chrome,dialog=no,all,resizable=yes,minimizable=yes${
-      privateMode ? ",private" : ""
+      privateMode ? ",private" : ",non-private"
     }`;
-    Services.ww.openWindow(ownerWindow, target.spec, "_blank", features, null);
+    const window = Services.ww.openWindow(ownerWindow, target.spec, "_blank", features, null);
+    if (!window) return false;
+    platformOpenedWindows.add(window);
     return true;
   }
 
@@ -5498,9 +5516,13 @@ export class EngineSession {
       return this.restore();
     }
     return this.#performCoreNavigation("reload", null, () => {
-      this.#browser.reload(bypassCache
-        ? Ci.nsIWebNavigation.LOAD_FLAGS_BYPASS_CACHE | Ci.nsIWebNavigation.LOAD_FLAGS_BYPASS_PROXY
-        : undefined);
+      if (bypassCache) {
+        this.#browser.reloadWithFlags(
+          Ci.nsIWebNavigation.LOAD_FLAGS_BYPASS_CACHE | Ci.nsIWebNavigation.LOAD_FLAGS_BYPASS_PROXY
+        );
+      } else {
+        this.#browser.reload();
+      }
     });
   }
 
@@ -5508,6 +5530,30 @@ export class EngineSession {
     this.#assertOpen();
     if (this.#state.crashed || !this.#view) return false;
     return getDesktopPrinting(this.#browser.ownerDocument.defaultView).start(this.#browser);
+  }
+
+  zoomPage(action) {
+    this.#assertOpen();
+    if (typeof action !== "string" || !Object.hasOwn(PDF_ZOOM_MESSAGE, action)) {
+      throw new TypeError("Unknown page zoom action");
+    }
+    const browser = this.#browser;
+    if (this.#state.crashed || this.#state.pendingURL !== null || !browser?.isConnected) {
+      return false;
+    }
+    const document = browser.browsingContext?.currentWindowGlobal;
+    if (!document) return false;
+    const principal = document.documentPrincipal;
+    if (principal?.isContentPrincipal && principal.URI?.spec === "resource://pdf.js/web/viewer.html") {
+      document.getActor("Pdfjs").sendAsyncMessage(PDF_ZOOM_MESSAGE[action]);
+    } else if (action === "in") {
+      zoom.manager.enlargeForBrowser(browser);
+    } else if (action === "out") {
+      zoom.manager.reduceForBrowser(browser);
+    } else {
+      zoom.manager.setZoomForBrowser(browser, 1);
+    }
+    return true;
   }
 
   openFindInPage(options) {

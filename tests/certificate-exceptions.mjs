@@ -57,7 +57,10 @@ function fixture() {
     globalThis.manager = new DesktopCertificateExceptions();
     class ReloadSession {
       #state = {pendingURL: null, crashed: false};
-      #browser = {reload: flags => calls.push(flags)};
+      #browser = {
+        reload: () => calls.push("browser.reload"),
+        reloadWithFlags: flags => calls.push("browser.reloadWithFlags", flags),
+      };
       #assertOpen() {}
       #performCoreNavigation(kind, uri, run) { calls.push(kind); run(); return true; }
       ${part("  reload(", "  print(")}
@@ -166,5 +169,5 @@ test("native failure is surfaced without reload, and bypass-cache reload keeps C
   assert.equal(f.reloads.length, 0);
   const reloader = new f.context.ReloadSession();
   reloader.reload(); reloader.reload({bypassCache: true});
-  assert.deepEqual(f.reloads, ["reload", undefined, "reload", 6]);
+  assert.deepEqual(f.reloads, ["reload", "browser.reload", "reload", "browser.reloadWithFlags", 6]);
 });

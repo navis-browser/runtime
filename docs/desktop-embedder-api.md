@@ -112,6 +112,7 @@ Public state and operations:
 - `id`, `state`, and `view`;
 - `open(uri, { defer? })` and `close()`;
 - `loadUri(uri)`, `goBack()`, `goForward()`, `reload({bypassCache = false} = {})`, and `stop()`;
+- `zoomPage("in" | "out" | "reset")` for the current live document;
 - `fillCredential(id)` for an ID currently projected to that Session;
 - `setAudioMuted(boolean)` for whole-tab audio output, independently of media-element controls or capture permissions;
 - `restore()` after a content-process crash;
@@ -128,6 +129,8 @@ Session is not an `EventTarget` and exposes no direct native-prompt response met
 `view` is the current `EngineView`, or `null` while detached. Detachment does not close or serialize the Session. Its live remote browsing context remains owned by Runtime, so navigation, reload, delegates, and session history can continue while no product View presents it. `close()` releases either the attached browser or the detached lifecycle.
 
 Session state is a frozen plain object. It contains no principal, browsing context, XPCOM request, actor, device handle, or browser element.
+
+`zoomPage()` uses the native Toolkit zoom range and steps for the Session. Authenticated PDF documents receive PDF.js zoom commands for their own viewer scale. Zoom does not create a persisted site preference. An unopened, crashed or unavailable document returns `false`.
 
 `state.audio` is a frozen `{ audible, muted }` snapshot. The backend consumes Toolkit's native playback events and aggregates its current per-document AudioPlayback actor snapshots, including remote frames. It does not count DOM media elements or interpret a single frame's stop as a whole-tab stop. Gecko's MediaController is unsuitable here because it deliberately omits short HTML sounds and live streams. `audible` is false while the tab is muted; autoplay-blocked or merely playing silent media does not mean audible. Changes use the existing ContentDelegate, independently of the camera/microphone `media` capture projection. `setAudioMuted(boolean)` uses Gecko's whole-BrowsingContext mute operation and returns whether the choice changed. The choice belongs to this live Session, survives document navigation, View transfer and crash recovery, and does not create a persisted site permission or a saved-session preference. Closing releases the native subscription; a recovered browser host reapplies the Session's mute choice. The actor field is a private, pinned-Gecko dependency and must be reviewed with upstream audio changes.
 
@@ -248,7 +251,7 @@ Bookmarks are frozen plain records with `id`, `parentId`, `type`, `url`, `title`
 
 `saveSessionState({ sessions, selectedSession })` accepts an ordered nonempty set of live normal Sessions with exactly one selected item. It stores only normalized URLs, order and selection, using `pendingURL` for a deferred initial load and the actual Core URL otherwise. A private-only set returns `false`, and mixing normal and private Sessions is rejected. `loadSessionState()` returns the frozen stored projection; it never recreates Gecko objects itself.
 
-`getWindowState(window)` exposes only the immutable private-mode fact. `openPlatformWindow()` accepts an application-owned `chrome://` URI and asks Gecko to create a normal or private host window. Session private identity is allocated in shared Rust Core, is immutable for the Session lifetime, and must match the host window before a remote browser is created.
+`getWindowState(window)` returns immutable `private` and `openedByPlatform` flags. `openPlatformWindow()` accepts an application-owned `chrome://` URI, asks Gecko to create a normal or private host window and marks its startup as explicit. Session private identity is allocated in shared Rust Core, is immutable for the Session lifetime, and must match the host window before a remote browser is created.
 
 Credential summaries contain `id`, normalized `origin` and `actionOrigin`, `username`, bounded field names, timestamps and use count, but never a password. `saveCredential()` creates or updates the same origin/username identity. `revealCredential(id, { window })` is the only public operation that returns a password and requests native reauthentication on Windows and macOS; Linux has no Gecko OS-reauthenticator and therefore requires an explicit Platform reveal gesture. `removeCredential()` deletes one row and `clearCredentials()` removes all rows plus the profile's unreferenced key.
 
