@@ -446,10 +446,13 @@ class DesktopExtensionTabRegistry extends EventEmitter {
     }
   }
 
-  createTab(window, url, active, principal) {
-    const where = active
-      ? Ci.nsIBrowserDOMWindow.OPEN_NEWTAB_FOREGROUND
-      : Ci.nsIBrowserDOMWindow.OPEN_NEWTAB_BACKGROUND;
+  createTab(window, url, active, principal, { afterCurrent = false } = {}) {
+    let where = Ci.nsIBrowserDOMWindow.OPEN_NEWTAB_BACKGROUND;
+    if (active) {
+      where = afterCurrent
+        ? Ci.nsIBrowserDOMWindow.OPEN_NEWTAB_AFTER_CURRENT
+        : Ci.nsIBrowserDOMWindow.OPEN_NEWTAB_FOREGROUND;
+    }
     const browsingContext = window.browserDOMWindow.openURI(
       Services.io.newURI(url || "about:blank"),
       null,

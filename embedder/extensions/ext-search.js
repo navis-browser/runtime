@@ -71,7 +71,8 @@
         activeTab.window,
         url,
         true,
-        context.principal
+        context.principal,
+        { afterCurrent: true }
       );
       return;
     }

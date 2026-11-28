@@ -6,8 +6,16 @@ import vm from "node:vm";
 
 const source = await readFile(new URL("../embedder/modules/DesktopExtensionTabs.sys.mjs", import.meta.url), "utf8");
 const saved = [];
+const domWindow = {
+  OPEN_NEW: 0,
+  OPEN_NEWTAB_BACKGROUND: 5,
+  OPEN_NEWTAB_FOREGROUND: 6,
+  OPEN_NEWTAB_AFTER_CURRENT: 7,
+};
 const registry = vm.runInNewContext(source.replace(/^import .*;\n/gm, "").replace("export const", "const") + "\nDesktopExtensionTabs;", {
   EventEmitter, TextEncoder, console,
+  Ci: { nsIBrowserDOMWindow: domWindow },
+  Services: { io: { newURI: spec => ({ spec }) } },
   PrivateBrowsingUtils: { isBrowserPrivate: () => false },
   getDesktopProfileStore: () => ({ addClosedTab(row) { saved.push(structuredClone(row)); return Promise.resolve(); } }),
 });
@@ -69,4 +77,27 @@ assert.equal(wrapper._uri.spec, wrapper.url, "Host permission matching sees the 
 sessions[1].state.pendingURL = null; tabs[1].browser.currentURI = {spec: "https://loaded.invalid/"};
 assert.equal(wrapper.url, "https://loaded.invalid/");
 wrapper.permission = false; assert.equal(wrapper.url, undefined);
+
+const opens = [];
+window.browserDOMWindow = {
+  openURI(uri, openerInfo, where, flags, principal, policyContainer) {
+    opens.push({ uri, openerInfo, where, flags, principal, policyContainer });
+    const browsingContext = {};
+    const session = { state: { url: uri.spec, private: false } };
+    registry.registerSession(session, runtime, { documentGlobal: window, browsingContext });
+    return browsingContext;
+  },
+};
+const principal = {};
+const resultURL = "https://search.invalid/?q=test";
+const resultTab = registry.createTab(window, resultURL, true, principal, { afterCurrent: true });
+assert.equal(resultTab.session.state.url, resultURL);
+registry.createTab(window, resultURL, true, principal);
+registry.createTab(window, resultURL, false, principal);
+assert.deepEqual(opens.map(open => open.where), [
+  domWindow.OPEN_NEWTAB_AFTER_CURRENT,
+  domWindow.OPEN_NEWTAB_FOREGROUND,
+  domWindow.OPEN_NEWTAB_BACKGROUND,
+]);
+assert.ok(opens.every(open => open.principal === principal && open.openerInfo === null));
 console.log("Pending extension tabs: inventory/order, stable identity, private/recent close and inherited URL permissions passed");

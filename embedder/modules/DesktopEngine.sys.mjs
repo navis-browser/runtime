@@ -2422,23 +2422,28 @@ export class EngineRuntime {
     this.#assertOpen();
     this.#assertOwnedSession(session);
     const url = selectedTextURL(text);
-    if (!url) return false;
-    const browser = session[GET_BROWSER]();
-    return Boolean(this[OPEN_FROM_GECKO]({ownerWindow: browser.ownerGlobal,
-      uri: Services.io.newURI(url), where: Ci.nsIBrowserDOMWindow.OPEN_NEWTAB_FOREGROUND,
-      flags: 0, openerBrowser: browser,
-      triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal()}));
+    return url ? this.#openSelectionTab(session, url) : false;
   }
 
   searchSelectedText(session, text, providerId = this.defaultSearchProvider) {
     this.#assertOpen();
     this.#assertOwnedSession(session);
-    const nativeTab = DesktopExtensionTabs.getForBrowser(session[GET_BROWSER]());
-    if (!nativeTab) return false;
-    const {url} = this.searchText(text, {providerId, privateMode: session.state.private});
-    DesktopExtensionTabs.createTab(nativeTab.window, url, true,
-      Services.scriptSecurityManager.getSystemPrincipal());
-    return true;
+    const { url } = this.searchText(text, { providerId, privateMode: session.state.private });
+    return this.#openSelectionTab(session, url);
+  }
+
+  #openSelectionTab(session, url) {
+    const browser = session[GET_BROWSER]();
+    const ownerWindow = browser?.documentGlobal;
+    if (!ownerWindow) return false;
+    return Boolean(this[OPEN_FROM_GECKO]({
+      ownerWindow,
+      uri: Services.io.newURI(url),
+      where: Ci.nsIBrowserDOMWindow.OPEN_NEWTAB_FOREGROUND,
+      flags: Ci.nsIBrowserDOMWindow.OPEN_NEW,
+      openerBrowser: browser,
+      triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+    }));
   }
 
   get appearanceSettings() {
@@ -4307,6 +4312,9 @@ export class EngineRuntime {
       hasOpener: Boolean(openWindowInfo || openerBrowser),
     });
 
+    const openerSessionId = where === Ci.nsIBrowserDOMWindow.OPEN_NEWTAB_AFTER_CURRENT
+      ? sourceContext.activeSession?.id ?? null
+      : this.#sessionIdForBrowser(openerBrowser);
     const policy = this.#evaluateNewSessionPolicy(descriptor, background);
     if (!policy.allow) {
       this.#dispatchPopupBlocked(uri, "product policy");
@@ -4376,7 +4384,7 @@ export class EngineRuntime {
           session,
           reason: "popup",
           activate,
-          openerSessionId: this.#sessionIdForBrowser(openerBrowser),
+          openerSessionId,
         }),
         restorationSessions,
         uri,
