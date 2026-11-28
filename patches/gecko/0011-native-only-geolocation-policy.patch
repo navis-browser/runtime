@@ -178,10 +178,10 @@ index 78c1b62439ba443a84a0db67bc3f995105c3392c..0b2749144ce8e24ba04c76ecee2892fd
  
    glean::geolocation::geolocation_service
 diff --git a/modules/libpref/init/StaticPrefList.yaml b/modules/libpref/init/StaticPrefList.yaml
-index 877b600e00e162db04ea065077f6b43d95e42db3..20ed4a0bf780593ebe3c3d5fdffc976ef60323e1 100644
+index 0d19aa1ac4b4c4b92b4dbd98780a8020ddc2c095..9cfb332c9b57207096b95a59258b65e5c562ac6c 100644
 --- a/modules/libpref/init/StaticPrefList.yaml
 +++ b/modules/libpref/init/StaticPrefList.yaml
-@@ -7068,6 +7068,15 @@
+@@ -7074,6 +7074,15 @@
    value: 6000
    mirror: always
  

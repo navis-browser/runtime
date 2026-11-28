@@ -1,8 +1,8 @@
 diff --git a/dom/base/Document.cpp b/dom/base/Document.cpp
-index d13fb0ae5bbc7ac5701c5531398494e1ba867923..08db7efb90651bc3ea6dbbf16ca4af4cf81a8592 100644
+index 7e94d5c5ba54235786617c9d2ccdbd83693b66d2..38decdf4a784a49b36207bc91e68714c1b1da141 100644
 --- a/dom/base/Document.cpp
 +++ b/dom/base/Document.cpp
-@@ -4010,9 +4010,11 @@ nsresult Document::InitTLSCertificateBinding(nsIChannel* aChannel) {
+@@ -4033,9 +4033,11 @@ nsresult Document::InitTLSCertificateBinding(nsIChannel* aChannel) {
    return NS_OK;
  }
  
@@ -16,7 +16,7 @@ index d13fb0ae5bbc7ac5701c5531398494e1ba867923..08db7efb90651bc3ea6dbbf16ca4af4c
    }
  
    if (!HTMLObjectElement::FromNodeOrNull(aElement) &&
-@@ -4020,7 +4022,12 @@ static FeaturePolicy* GetFeaturePolicyFromElement(Element* aElement) {
+@@ -4043,7 +4045,12 @@ static FeaturePolicy* GetFeaturePolicyFromElement(Element* aElement) {
      return nullptr;
    }
  
@@ -30,7 +30,7 @@ index d13fb0ae5bbc7ac5701c5531398494e1ba867923..08db7efb90651bc3ea6dbbf16ca4af4c
  }
  
  nsresult Document::InitDocPolicy(nsIChannel* aChannel) {
-@@ -4071,8 +4078,10 @@ void Document::InitFeaturePolicy(
+@@ -4094,8 +4101,10 @@ void Document::InitFeaturePolicy(
          // Let's inherit the policy from the parent container element if it
          // exists.
          if (RefPtr<dom::FeaturePolicy> containerFeaturePolicy =
@@ -43,7 +43,7 @@ index d13fb0ae5bbc7ac5701c5531398494e1ba867923..08db7efb90651bc3ea6dbbf16ca4af4c
            featurePolicy->SetSrcOrigin(containerFeaturePolicy->GetSrcOrigin());
          }
        });
-@@ -4115,12 +4124,13 @@ nsresult Document::InitFeaturePolicy(nsIChannel* aChannel) {
+@@ -4138,12 +4147,13 @@ nsresult Document::InitFeaturePolicy(nsIChannel* aChannel) {
      return NS_OK;
    }
  
@@ -1798,7 +1798,7 @@ index 1b540b3d3c8cefe057560ee7e16969fc11949b2d..53822f1c03cad6d51aeaf409c19ccfe0
    [CEReactions, SetterThrows, Pure]
             attribute DOMString allow;
 diff --git a/dom/xhr/XMLHttpRequestMainThread.cpp b/dom/xhr/XMLHttpRequestMainThread.cpp
-index bc2ff418307794f04e0508c0dd5a0fc3163b9200..9356d3cdc990e5934ba5b212cf3638f2958a3638 100644
+index aae788f3486d620e64234d082ee10ffaf1baf6bc..3fa08f513a327470e3b36bc3a2e732229cdc6815 100644
 --- a/dom/xhr/XMLHttpRequestMainThread.cpp
 +++ b/dom/xhr/XMLHttpRequestMainThread.cpp
 @@ -42,6 +42,7 @@
@@ -1809,7 +1809,7 @@ index bc2ff418307794f04e0508c0dd5a0fc3163b9200..9356d3cdc990e5934ba5b212cf3638f2
  #include "mozilla/dom/File.h"
  #include "mozilla/dom/FileBinding.h"
  #include "mozilla/dom/FileCreatorHelper.h"
-@@ -3127,6 +3128,18 @@ bool XMLHttpRequestMainThread::CanSend(ErrorResult& aRv) {
+@@ -3131,6 +3132,18 @@ bool XMLHttpRequestMainThread::CanSend(ErrorResult& aRv) {
      return false;
    }
  

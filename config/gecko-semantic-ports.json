@@ -7,7 +7,7 @@
       "order": 1,
       "id": "desktop-embedder-build-mode",
       "patch": "patches/gecko/0001-desktop-embedder-build-mode.patch",
-      "sha256": "3ffe9189a9be2fc05f49d27dcb57e8ba32013df1e9436996d72336dce66c3d40",
+      "sha256": "5336ad8841b29094e517cf5f28d7a9d9b6c4aee5aa4e67396d1a6d78b596362c",
       "classification": "final-capability-adapter",
       "intent": "Define the reusable desktop Runtime build, shared safe Core link and excluded product globals.",
       "invariants": [
@@ -60,7 +60,7 @@
       "order": 4,
       "id": "webextensions-product-boundaries",
       "patch": "patches/gecko/0004-webextensions-product-boundaries.patch",
-      "sha256": "57c58c66db8e41579040acec91b6b7455999f5c336a7c7afa0bd0fa0e471e6bb",
+      "sha256": "335ac7f7b73b426b78be239ef9977cf65141c2fc1add7876b94e3717c953e9b2",
       "classification": "final-capability-adapter",
       "intent": "Retain reviewed built-ins, explicit signed profile installs, management restrictions and product safe-mode semantics on the required upstream WebExtensions runtime.",
       "invariants": [
@@ -76,7 +76,7 @@
       "order": 5,
       "id": "observability-runtime-gate",
       "patch": "patches/gecko/0006-observability-runtime-gate.patch",
-      "sha256": "dbe5a23a8800d6dfb209c673eaf1fb6a43288cd52eb48d7578bca00a302759bf",
+      "sha256": "e548f0dc607a105c6f422114b52f43297c2c9614b5e75203e204812e55cb51f1",
       "classification": "final-capability-adapter",
       "intent": "Remove disabled modern and legacy telemetry closures while retaining inert required interfaces and matching GTest support.",
       "invariants": [
@@ -91,7 +91,7 @@
       "order": 6,
       "id": "webdriver-automation-boundary",
       "patch": "patches/gecko/0007-webdriver-automation-boundary.patch",
-      "sha256": "b2117c7db4f6534d9bd5e950d6eeb7d43e330ae3aba21a7b761a2dfc5fecbe78",
+      "sha256": "77d3c5da89badb81d816832cd4454d2810a720bb83a2824677c2213ab9304eb8",
       "classification": "final-capability-adapter",
       "intent": "Retain content-only automation, explicit test-build privileges, virtual-authenticator routing and correct navigation realm lifetime.",
       "invariants": [
@@ -130,7 +130,7 @@
       "order": 7,
       "id": "encrypted-media-runtime-gate",
       "patch": "patches/gecko/0008-encrypted-media-runtime-gate.patch",
-      "sha256": "eab5ce3e4e155548ddc57bbeb1159ab8510f5c79faa2b73e40bdccf27b997996",
+      "sha256": "077d1ff20eefd04d6aba64d6e791ca7e85f5b904108498ed266016c2e494d6ef",
       "classification": "final-capability-adapter",
       "intent": "Gate encrypted-media Web exposure and concrete CDM/GMP distribution while retaining ordinary playback substrate.",
       "invariants": [
@@ -149,7 +149,7 @@
       "order": 8,
       "id": "desktop-embedder-web-push-cut",
       "patch": "patches/gecko/0009-desktop-embedder-web-push-cut.patch",
-      "sha256": "ef38797c42e7e0e5f553a313806997d60956ebf714027ab618f424c5e7dbf0ad",
+      "sha256": "1901ed5651975b1652fe4826b50f82f0906be0c712bd691ee55ed10ea5d96a89",
       "classification": "final-capability-adapter",
       "intent": "Gate Web Push exposure and its full runtime closure while retaining ordinary Service Workers.",
       "invariants": [
@@ -186,7 +186,7 @@
       "order": 10,
       "id": "native-only-geolocation-policy",
       "patch": "patches/gecko/0011-native-only-geolocation-policy.patch",
-      "sha256": "04c610f245b3f806c302e2f03cb93fce56b161511326059e286815d07f75b811",
+      "sha256": "3f8b1b48db9c81d7b2db7d3c7444c8077251a912d0e77512e0e10257ddf121b5",
       "classification": "final-capability-adapter",
       "intent": "Use only native operating-system geolocation providers and preserve standard unavailable results without network fallback.",
       "invariants": [
@@ -204,7 +204,7 @@
       "order": 11,
       "id": "current-permissions-policy",
       "patch": "patches/gecko/0012-current-permissions-policy.patch",
-      "sha256": "a9ada4f6cbde32cf5ccf67cac47a70d8516b56d27f2cd4172aed1d2b8d51511a",
+      "sha256": "2e0580a5952ce6cf04f457a9d592799f28bed4d54f8e88eb2b9149f41f43f0db",
       "classification": "final-capability-adapter",
       "intent": "Retain current PermissionsPolicy headers, final-origin container inheritance, object/embed publication and sync-XHR enforcement.",
       "invariants": [
@@ -226,7 +226,7 @@
       "order": 12,
       "id": "internal-page-routing",
       "patch": "patches/gecko/0013-internal-page-routing.patch",
-      "sha256": "9724565d304042521eea966ff693d7bd07bf84b1ed7e8522895772a70aa40d46",
+      "sha256": "635a0432d63eda965b21e62869622e581a32b1fd7d56cd6be373f359dbcb04d5",
       "classification": "final-capability-adapter",
       "intent": "Preserve engine recovery and standard about documents while owning navis URI principals and bounded settings History API routes.",
       "invariants": [
@@ -396,7 +396,7 @@
       "order": 20,
       "id": "page-devtools-hosts",
       "patch": "patches/gecko/0022-page-devtools-hosts.patch",
-      "sha256": "a434bb8b621021dc65766aa3c17563a968112dc8b9e191e3915b017509ba64fa",
+      "sha256": "63acbf836f1a66caa61c49f0b362e3e208bb32ed3a60970d49f6e99f96b3f203",
       "classification": "final-capability-adapter",
       "intent": "Host upstream page DevTools on desktop and in-app Android, with retained typography, panel state, in-document popups and live responsive targets.",
       "invariants": [
@@ -471,7 +471,7 @@
       "order": 23,
       "id": "android-webextensions-product-services",
       "patch": "patches/gecko/0025-android-webextensions-product-services.patch",
-      "sha256": "b16a0a5c420d977721bd4edc5ee3f16f5dbca65b6ccd739e082c12eb1b2633bc",
+      "sha256": "7865dd7a6cf58e210806b04be49c4e4aa1024134841401330dc1f2895e71f192",
       "classification": "final-capability-adapter",
       "intent": "Expose the final Android extension host, cold-start readiness, real product tabs/windows/profile APIs and local developer policy without a remote debugger listener.",
       "invariants": [
@@ -712,7 +712,7 @@
       "order": 38,
       "id": "excluded-web-api-graphs",
       "patch": "patches/gecko/0041-excluded-web-api-graphs.patch",
-      "sha256": "6fce24fc43bce45943448464859fb51565c106513163600b4906d42ec0e65f75",
+      "sha256": "0ef526d5fa704a3f07c7601abb678f647630473215ec6615bb57dd5764433ebc",
       "classification": "final-capability-adapter",
       "intent": "Remove browser-mediated device, identity, payment and XR implementation graphs when their configure capabilities are disabled.",
       "invariants": [
@@ -727,7 +727,7 @@
       "order": 39,
       "id": "bundled-certificate-security",
       "patch": "patches/gecko/0042-bundled-certificate-security.patch",
-      "sha256": "6ee3b9b5c7d8b14dbbb41735e9625b20956382cb4207bb09dd3fc676561c4c3d",
+      "sha256": "1a51373ddf81a1b244e86ffd4445181d48b824ae4a18aafe3b3f537791b9e169",
       "classification": "final-capability-adapter",
       "intent": "Use complete reviewed upstream certificate data and enforce an immutable offline OneCRL baseline before the first TLS verification.",
       "invariants": [
@@ -742,7 +742,7 @@
       "order": 40,
       "id": "context-menu-hover-lifecycle",
       "patch": "patches/gecko/0043-context-menu-hover-lifecycle.patch",
-      "sha256": "563c68a0e0ec218133c3ce57a4a4018ad6077f92b55af95534f1db9449bf7dbd",
+      "sha256": "5c39b529d96a010308e826fff3a59fb4de697cea6aa890907f33098a9099850d",
       "classification": "final-capability-adapter",
       "intent": "Retain page hover for the entire chrome-owned context-menu lifetime, including pointer movement outside the popup, then restore normal pointer hit testing on closure.",
       "invariants": [
@@ -802,7 +802,7 @@
       "order": 44,
       "id": "spellchecking-capability-gate",
       "patch": "patches/gecko/0047-spellchecking-gate.patch",
-      "sha256": "cfc746b0357807955ae58602dedac0b2c5cda1ab0bf981f59ff7a217bc4e2459",
+      "sha256": "a9376a3c143625c10b288e1566fc05a4d4713058e6abd8eef52c18ca646ecf62",
       "classification": "final-capability-adapter",
       "intent": "Make built-in browser spellchecking optional without altering ordinary editing, input methods or other products by default.",
       "invariants": [
@@ -835,7 +835,7 @@
       "order": 46,
       "id": "fluent-desktop-scrollbars",
       "patch": "patches/gecko/0049-fluent-desktop-scrollbars.patch",
-      "sha256": "392b2575c8daa685034b0ee5ffe4d55627680223783b132de7ae39080daf4519",
+      "sha256": "e055d2ad865586026ac5e3b8bf987b678ed1d50a4a4f220f65812232e82668da",
       "classification": "final-capability-adapter",
       "intent": "Adapt Gecko native scrollbar drawing to the pinned Chrome desktop Fluent presentation while retaining native layout and interaction.",
       "invariants": [
@@ -849,7 +849,7 @@
       "order": 47,
       "id": "cancelled-reload-counter",
       "patch": "patches/gecko/0050-cancelled-reload-counter.patch",
-      "sha256": "e3548a0e698dc04d3b94724814d5d3e4ff8fcb9c93951399269784f5efbead6c",
+      "sha256": "842ac1d9ab22cc1f7bb2c404633f85b87415edbd9e9f55ad31c4f009540a15ac",
       "classification": "upstream-correctness-fix",
       "intent": "Release a native pending-reload count on cancelled or failed before-unload checks and rejected history IPC.",
       "invariants": [

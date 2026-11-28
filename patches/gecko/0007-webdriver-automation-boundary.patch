@@ -1,8 +1,8 @@
 diff --git a/dom/webauthn/WebAuthnService.cpp b/dom/webauthn/WebAuthnService.cpp
-index fc4176892df9ab42c51e58fd4591bce2e21ba9d6..bf71c5797ec02edbca7bbb3972449617f347c1ba 100644
+index b4b6a39f9d3acc8804bf3f3f6793bc7ae71d55d8..82999a6995729628d490bc8f3d34b5484470ef87 100644
 --- a/dom/webauthn/WebAuthnService.cpp
 +++ b/dom/webauthn/WebAuthnService.cpp
-@@ -474,16 +474,24 @@ WebAuthnService::AddVirtualAuthenticator(
+@@ -479,16 +479,24 @@ WebAuthnService::AddVirtualAuthenticator(
      bool aHasResidentKey, bool aHasUserVerification, bool aIsUserConsenting,
      bool aIsUserVerified, nsACString& aRetval) {
    MOZ_ASSERT(NS_IsMainThread());

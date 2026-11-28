@@ -30,10 +30,10 @@ index 15b704d22467e8b6db6236c324cbf5bbd7e71514..63c90be4393cc38c4b7ad63eb40dbe32
      about_pages.append('url-classifier')
  
 diff --git a/dom/base/Document.cpp b/dom/base/Document.cpp
-index 08db7efb90651bc3ea6dbbf16ca4af4cf81a8592..b93d61f3d0eb29dd40632396464660a356b79999 100644
+index 38decdf4a784a49b36207bc91e68714c1b1da141..00ffdb7d519fe80dc76e8b3e9960caa8d7f86478 100644
 --- a/dom/base/Document.cpp
 +++ b/dom/base/Document.cpp
-@@ -13516,11 +13516,42 @@ bool Document::CanRewriteURL(nsIURI* aTargetURL, bool aReportErrors) const {
+@@ -13520,11 +13520,42 @@ bool Document::CanRewriteURL(nsIURI* aTargetURL, bool aReportErrors) const {
      return NS_SUCCEEDED(principal->CheckMayLoad(aTargetURL, false));
    }
  

@@ -1,5 +1,5 @@
 diff --git a/docshell/base/nsDocShell.cpp b/docshell/base/nsDocShell.cpp
-index 1c13bd2febfd94f20b96e7383bba8f86a71197ec..8012467364c97a41023d2a8842a133ab0e65144c 100644
+index 9573136155baa20f616578a9df90b6f5a8fd4d71..8e036799cc655bc823d0b9ec8564b5bc38c95c6e 100644
 --- a/docshell/base/nsDocShell.cpp
 +++ b/docshell/base/nsDocShell.cpp
 @@ -51,6 +51,7 @@
@@ -32,7 +32,7 @@ index 2d2e616e64655fd4080d7e9c73f28b587a7ae458..ac46c3129d42ce36024a90192f6668ea
      WEBIDL_FILES += [
          "DominatorTree.webidl",
 diff --git a/dom/serviceworkers/ServiceWorkerOp.cpp b/dom/serviceworkers/ServiceWorkerOp.cpp
-index 93e3daa90f1e634732ce94f9b35eab64e48f0782..120557183fbd606fc926b31cc26bf3e244957ddb 100644
+index 20eb2939f416561bdaec9a1e0e2ff413d5b00664..52199f3b4f09c7b860a73b81b5c5481e7722bf1e 100644
 --- a/dom/serviceworkers/ServiceWorkerOp.cpp
 +++ b/dom/serviceworkers/ServiceWorkerOp.cpp
 @@ -48,7 +48,7 @@
@@ -44,7 +44,7 @@ index 93e3daa90f1e634732ce94f9b35eab64e48f0782..120557183fbd606fc926b31cc26bf3e2
  #include "mozilla/ipc/IPCStreamUtils.h"
  #include "nsCOMPtr.h"
  #include "nsContentUtils.h"
-@@ -2022,12 +2022,12 @@ class ExtensionAPIEventOp final : public ServiceWorkerOp {
+@@ -2028,12 +2028,12 @@ class ExtensionAPIEventOp final : public ServiceWorkerOp {
      MOZ_ASSERT(aWorkerPrivate->ExtensionAPIAllowed());
      MOZ_ASSERT(!mPromiseHolder.IsEmpty());
  
@@ -252,7 +252,7 @@ index 5afb1e1e59acded32213c3ad2ab72241e804bc89..324d14c1afd22d217814c293c0b47cb5
      UNIFIED_SOURCES += ["NativeMessagingPortal.cpp"]
      CXXFLAGS += CONFIG["MOZ_DBUS_GLIB_CFLAGS"]
 diff --git a/toolkit/components/extensions/parent/ext-management.js b/toolkit/components/extensions/parent/ext-management.js
-index 7e98cbff06d76f203066e3d6a90c8cada559d3fb..3c4dcf396cfb99deae81ca3e33b0235a63f9df61 100644
+index 2d7aa802646e427c12d14b4fb07a68eb3a1d18ed..db0a9f456c6a24e75dcc07b0577115d096750916 100644
 --- a/toolkit/components/extensions/parent/ext-management.js
 +++ b/toolkit/components/extensions/parent/ext-management.js
 @@ -10,6 +10,7 @@ ChromeUtils.defineLazyGetter(this, "strBundle", function () {
@@ -305,8 +305,8 @@ index 7e98cbff06d76f203066e3d6a90c8cada559d3fb..3c4dcf396cfb99deae81ca3e33b0235a
 +          }
            let listener = {
              onDownloadEnded(install) {
-               if (install.addon.appDisabled || install.addon.type !== "theme") {
-@@ -265,6 +294,10 @@ this.management = class extends ExtensionAPIPersistent {
+               if (install.addon.appDisabled) {
+@@ -266,6 +295,10 @@ this.management = class extends ExtensionAPIPersistent {
          },
  
          async uninstallSelf(options) {
@@ -317,7 +317,7 @@ index 7e98cbff06d76f203066e3d6a90c8cada559d3fb..3c4dcf396cfb99deae81ca3e33b0235a
            if (options && options.showConfirmDialog) {
              let message = _("uninstall.confirmation.message", extension.name);
              if (options.dialogMessage) {
-@@ -302,6 +335,10 @@ this.management = class extends ExtensionAPIPersistent {
+@@ -303,6 +336,10 @@ this.management = class extends ExtensionAPIPersistent {
          },
  
          async setEnabled(id, enabled) {
@@ -366,7 +366,7 @@ index 03df44dbc93d7fb65155ebd124274070a7b28627..e2ad6ed2a2a186a54754887963d2e777
      env="MOZ_STUB_INSTALLER",
      help="Produce a stub installer",
 diff --git a/toolkit/mozapps/extensions/AddonManager.sys.mjs b/toolkit/mozapps/extensions/AddonManager.sys.mjs
-index cade3fe79fd31d0d440c2a66526e849c945ffb78..4125355fbf149b976b94c15e76b971c86af86ccf 100644
+index 418fc08fa4e8f059151fea7d27c5ae7164b4f184..30301d6b0b7933defff602fc57c35a77f5f2b113 100644
 --- a/toolkit/mozapps/extensions/AddonManager.sys.mjs
 +++ b/toolkit/mozapps/extensions/AddonManager.sys.mjs
 @@ -651,7 +651,7 @@ var AddonManagerInternal = {
@@ -524,7 +524,7 @@ index 09bb0adc97170edb414d8da91c61ec2232aa64c6..504e79c4e5b840886969122bfd0c6fb2
      AddonSettings,
      "SCOPES_SIDELOAD",
 diff --git a/toolkit/mozapps/extensions/internal/XPIInstall.sys.mjs b/toolkit/mozapps/extensions/internal/XPIInstall.sys.mjs
-index d05c9c803c12d14d33df9aeda0d8985c6b84b44e..4a4453dd0649c87e88aa1c1dd9c18586fba67b28 100644
+index 2099c2d484c7947143c4d41fd245b48584e5c50b..652551eedcdb5bfea55012a91a7befac6359d5dc 100644
 --- a/toolkit/mozapps/extensions/internal/XPIInstall.sys.mjs
 +++ b/toolkit/mozapps/extensions/internal/XPIInstall.sys.mjs
 @@ -902,6 +902,12 @@ function getSignedStatus(aRv, aCert, aAddonID) {

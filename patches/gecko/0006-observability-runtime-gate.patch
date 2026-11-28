@@ -340,7 +340,7 @@ index 52679b9b7a18bbac077500b8f19a41b2c14d6678..5a1b86f566356b838a28c170dfaf21d2
                   nativeType='nsISessionStoreRestoreData',
                   headerFile='nsISessionStoreRestoreData.h', notflattened=True)
 diff --git a/dom/ipc/ContentParent.cpp b/dom/ipc/ContentParent.cpp
-index d80e4b1359caccfea40c00a85941672febc4071a..b9b41760738017ac4912b1d2fe37ecd6db831fc2 100644
+index 390d74dff9993b4c6a88e9f04ff9c4bcbe70022b..666d89268ff2a8212f0af80e759a6868774aa6c9 100644
 --- a/dom/ipc/ContentParent.cpp
 +++ b/dom/ipc/ContentParent.cpp
 @@ -222,7 +222,9 @@
@@ -390,7 +390,7 @@ index 78c10f4523500314ef24ac1ea48bb3203431e11e..b0539e1ee5a0a6914e0c8e1181f90679
    PHeapSnapshotTempFileHelperParent* AllocPHeapSnapshotTempFileHelperParent();
  #endif
 diff --git a/dom/ipc/PContent.ipdl b/dom/ipc/PContent.ipdl
-index 0016353dfc486a3b87e7a15d4eff5d57bb63104c..d551c5b195dee4e5a19abadf04a8ffd80baf9b41 100644
+index b42e63e826989492882eb4afee254782c1216504..7e478a3ec5cadbfdfa927a34762f884667273d60 100644
 --- a/dom/ipc/PContent.ipdl
 +++ b/dom/ipc/PContent.ipdl
 @@ -181,7 +181,9 @@ using mozilla::dom::Wireframe from "mozilla/dom/DocumentBinding.h";
@@ -403,7 +403,7 @@ index 0016353dfc486a3b87e7a15d4eff5d57bb63104c..d551c5b195dee4e5a19abadf04a8ffd8
  using nsIClipboard::ClipboardType from "nsIClipboard.h";
  using nsIUrlClassifierFeature::listType from "nsIUrlClassifierFeature.h";
  using mozilla::dom::ReferrerPolicy from "mozilla/dom/ReferrerPolicyBinding.h";
-@@ -1997,6 +1999,7 @@ parent:
+@@ -1998,6 +2000,7 @@ parent:
      async KillGPUProcess();
  #endif
  
@@ -411,7 +411,7 @@ index 0016353dfc486a3b87e7a15d4eff5d57bb63104c..d551c5b195dee4e5a19abadf04a8ffd8
    async AttributionEvent(nsCString aSourceHost,
                           PrivateAttributionImpressionType aType,
                           uint32_t aIndex, nsString aAd, nsCString aTargetHost);
-@@ -2007,6 +2010,7 @@ parent:
+@@ -2008,6 +2011,7 @@ parent:
                                PrivateAttributionImpressionType? aImpressionType,
                                nsString[] aAds,
                                nsCString[] aImpressionSourceHosts);
@@ -539,7 +539,7 @@ index 766f82a5ee043944685922d20ac61d10aa29bedc..b2623fd31519d5c203cbbb9051f66539
  
  [target.'cfg(target_os = "windows")'.dependencies]
 diff --git a/gfx/wgpu_bindings/Cargo.toml b/gfx/wgpu_bindings/Cargo.toml
-index abb30bb888c3c26f14fdc387ec7d93af81dc1bff..69d11f8b06187f25bb537aff4630d9cb50a90368 100644
+index b373d73389f733a4a4a58651358beebc08de89e8..02e88b0ae78f6b8709ce585124a99de2c9844197 100644
 --- a/gfx/wgpu_bindings/Cargo.toml
 +++ b/gfx/wgpu_bindings/Cargo.toml
 @@ -12,7 +12,8 @@ publish = false
@@ -3579,7 +3579,7 @@ index e2ad6ed2a2a186a54754887963d2e7772bb9ecb4..9c053db2e45121f6ffd002dbf41c2dcf
  
  
 diff --git a/toolkit/mozapps/extensions/AddonManager.sys.mjs b/toolkit/mozapps/extensions/AddonManager.sys.mjs
-index 4125355fbf149b976b94c15e76b971c86af86ccf..ae1fee390bff7a8101d3ceaece1ba13e14663185 100644
+index 30301d6b0b7933defff602fc57c35a77f5f2b113..816d92737efa1cfa8ccb0072d4bdc33682b909e4 100644
 --- a/toolkit/mozapps/extensions/AddonManager.sys.mjs
 +++ b/toolkit/mozapps/extensions/AddonManager.sys.mjs
 @@ -92,7 +92,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
@@ -3602,7 +3602,7 @@ index 4125355fbf149b976b94c15e76b971c86af86ccf..ae1fee390bff7a8101d3ceaece1ba13e
  
  const UNNAMED_PROVIDER = "<unnamed-provider>";
  function providerName(aProvider) {
-@@ -5253,9 +5257,7 @@ export class EnvironmentAddonBuilder {
+@@ -5274,9 +5278,7 @@ export class EnvironmentAddonBuilder {
            ),
            scope: addon.scope,
            type: addon.type,
@@ -3613,7 +3613,7 @@ index 4125355fbf149b976b94c15e76b971c86af86ccf..ae1fee390bff7a8101d3ceaece1ba13e
            isSystem: addon.isSystem,
            isWebExtension: addon.isWebExtension,
            multiprocessCompatible: true,
-@@ -5282,9 +5284,7 @@ export class EnvironmentAddonBuilder {
+@@ -5303,9 +5305,7 @@ export class EnvironmentAddonBuilder {
              appDisabled: addon.appDisabled,
              foreignInstall: this.enforceBoolean(addon.foreignInstall),
              hasBinaryComponents: false,
@@ -3624,7 +3624,7 @@ index 4125355fbf149b976b94c15e76b971c86af86ccf..ae1fee390bff7a8101d3ceaece1ba13e
              signedState: addon.signedState,
              signedTypes: JSON.stringify(addon.signedTypes),
              quarantineIgnoredByApp: this.enforceBoolean(
-@@ -5342,10 +5342,8 @@ export class EnvironmentAddonBuilder {
+@@ -5363,10 +5363,8 @@ export class EnvironmentAddonBuilder {
          scope: theme.scope,
          foreignInstall: this.enforceBoolean(theme.foreignInstall),
          hasBinaryComponents: false,
@@ -3637,7 +3637,7 @@ index 4125355fbf149b976b94c15e76b971c86af86ccf..ae1fee390bff7a8101d3ceaece1ba13e
          signedState: theme.signedState,
          signedTypes: JSON.stringify(theme.signedTypes),
        };
-@@ -5418,6 +5416,10 @@ AMTelemetry = {
+@@ -5439,6 +5437,10 @@ AMTelemetry = {
    // init the telemetry event category and start listening for the events related to the
    // addons installation and management.
    onStartup() {

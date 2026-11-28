@@ -39,7 +39,7 @@ index 6eccf82d2e909317129be7776edd4e2e147e9a67..cca200d00df35a9c040dfc99f97e9509
        "TextDecoder",
        "TextEncoder",
 diff --git a/dom/base/Document.cpp b/dom/base/Document.cpp
-index b93d61f3d0eb29dd40632396464660a356b79999..812bf52dcc0d24b22d9c090cdfc222f2d171627d 100644
+index 00ffdb7d519fe80dc76e8b3e9960caa8d7f86478..519e0511c48d2d8e1bac8f570b2cb0ce390d59a5 100644
 --- a/dom/base/Document.cpp
 +++ b/dom/base/Document.cpp
 @@ -265,7 +265,9 @@
@@ -52,7 +52,7 @@ index b93d61f3d0eb29dd40632396464660a356b79999..812bf52dcc0d24b22d9c090cdfc222f2
  #include "mozilla/dom/WindowBinding.h"
  #include "mozilla/dom/WindowContext.h"
  #include "mozilla/dom/WindowGlobalChild.h"
-@@ -18969,24 +18971,31 @@ void Document::MaybeAllowStorageForOpenerAfterUserInteraction() {
+@@ -19012,24 +19014,31 @@ void Document::MaybeAllowStorageForOpenerAfterUserInteraction() {
    }
  
    RefPtr<Document> self(this);
@@ -1580,7 +1580,7 @@ index 7561b9d512e18fe49dfedccec31a92a4e7089ed9..9faaadafac2390dd65ba21c38f0a8ec4
    LayoutDeviceIntPoint GetClientOffset() const { return mClientOffset; }
    LayoutDeviceIntPoint GetChromeOffset() const { return mChromeOffset; };
 diff --git a/dom/ipc/BrowserParent.cpp b/dom/ipc/BrowserParent.cpp
-index 4428aa445c628f1cbc64848070fca0667ec38482..48f1fa37f9e579edf5ebd412f76fd70fb69b84af 100644
+index c2f91d342c63443953ebc822a22dbb0716b4d082..e936b3f14ad617bb0bcc1098df21c4651c4570a5 100644
 --- a/dom/ipc/BrowserParent.cpp
 +++ b/dom/ipc/BrowserParent.cpp
 @@ -44,7 +44,9 @@
@@ -1604,7 +1604,7 @@ index 4428aa445c628f1cbc64848070fca0667ec38482..48f1fa37f9e579edf5ebd412f76fd70f
  
  #if defined(XP_WIN) && defined(ACCESSIBILITY)
  #  include "mozilla/a11y/AccessibleWrap.h"
-@@ -4016,17 +4020,21 @@ mozilla::ipc::IPCResult BrowserParent::RecvRemoteIsReadyToHandleInputEvents() {
+@@ -4021,17 +4025,21 @@ mozilla::ipc::IPCResult BrowserParent::RecvRemoteIsReadyToHandleInputEvents() {
    return IPC_OK();
  }
  
@@ -1626,7 +1626,7 @@ index 4428aa445c628f1cbc64848070fca0667ec38482..48f1fa37f9e579edf5ebd412f76fd70f
  
  nsresult BrowserParent::HandleEvent(Event* aEvent) {
    if (mIsDestroyed) {
-@@ -4379,9 +4387,14 @@ mozilla::ipc::IPCResult BrowserParent::RecvIsWindowSupportingProtectedMedia(
+@@ -4384,9 +4392,14 @@ mozilla::ipc::IPCResult BrowserParent::RecvIsWindowSupportingProtectedMedia(
      const uint64_t& aOuterWindowID,
      IsWindowSupportingProtectedMediaResolver&& aResolve) {
  #ifdef XP_WIN
@@ -1641,7 +1641,7 @@ index 4428aa445c628f1cbc64848070fca0667ec38482..48f1fa37f9e579edf5ebd412f76fd70f
  #else
  #  ifdef FUZZING_SNAPSHOT
    return IPC_FAIL(this, "Should only be called on Windows");
-@@ -4392,6 +4405,7 @@ mozilla::ipc::IPCResult BrowserParent::RecvIsWindowSupportingProtectedMedia(
+@@ -4397,6 +4410,7 @@ mozilla::ipc::IPCResult BrowserParent::RecvIsWindowSupportingProtectedMedia(
    return IPC_OK();
  }
  
@@ -1649,7 +1649,7 @@ index 4428aa445c628f1cbc64848070fca0667ec38482..48f1fa37f9e579edf5ebd412f76fd70f
  mozilla::ipc::IPCResult BrowserParent::RecvIsWindowSupportingWebVR(
      const uint64_t& aOuterWindowID,
      IsWindowSupportingWebVRResolver&& aResolve) {
-@@ -4405,6 +4419,7 @@ mozilla::ipc::IPCResult BrowserParent::RecvIsWindowSupportingWebVR(
+@@ -4410,6 +4424,7 @@ mozilla::ipc::IPCResult BrowserParent::RecvIsWindowSupportingWebVR(
  
    return IPC_OK();
  }
@@ -1658,10 +1658,10 @@ index 4428aa445c628f1cbc64848070fca0667ec38482..48f1fa37f9e579edf5ebd412f76fd70f
  BrowserParent* BrowserParent::TopLevelBrowserParent() {
    BrowserParent* parent = this;
 diff --git a/dom/ipc/BrowserParent.h b/dom/ipc/BrowserParent.h
-index 544b722da60eaea598d4275392d034a19299b92b..b95ab6d6d271411f4260971dd70969801b525ad8 100644
+index 64b8ba0037d78d22436cb0857fb9d8d3c9d9ac98..2119bfdd2898f26444477aacb288cfd15a47f1ac 100644
 --- a/dom/ipc/BrowserParent.h
 +++ b/dom/ipc/BrowserParent.h
-@@ -453,9 +453,11 @@ class BrowserParent final : public PBrowserParent,
+@@ -455,9 +455,11 @@ class BrowserParent final : public PBrowserParent,
        const uint64_t& aOuterWindowID,
        IsWindowSupportingProtectedMediaResolver&& aResolve);
  
@@ -1673,7 +1673,7 @@ index 544b722da60eaea598d4275392d034a19299b92b..b95ab6d6d271411f4260971dd7096980
  
    void LoadURL(nsDocShellLoadState* aLoadState);
  
-@@ -669,9 +671,13 @@ class BrowserParent final : public PBrowserParent,
+@@ -671,9 +673,13 @@ class BrowserParent final : public PBrowserParent,
  
    void StopIMEStateManagement();
  
@@ -1799,7 +1799,7 @@ index 3a7b669e7fd746e7055c68cfdbd5c1e830770535..33cf243aa1f0f361f0b45fbe65239cf2
        nsTArray<uint32_t>&& namespaces);
  
 diff --git a/dom/ipc/ContentParent.cpp b/dom/ipc/ContentParent.cpp
-index 939c64d398f088090b8ef53f11ade25594199700..54e1e20c9b2bd002243c6c8d781af54718beba24 100644
+index d9f3a943d2b71e38f856bab71be366d8f59401e1..31cc2ab0ffe4c55ec2b1b3fa9cc528dbcf065d9f 100644
 --- a/dom/ipc/ContentParent.cpp
 +++ b/dom/ipc/ContentParent.cpp
 @@ -3011,16 +3011,25 @@ bool ContentParent::InitInternal(ProcessPriority aInitialPriority) {
@@ -1905,7 +1905,7 @@ index 91f170e7b9b83495f7d5a96758867c788a06aa32..244edc675bfb363d6c42f8d9a00fd252
      /** Records a history visit. */
      async VisitURI(nullable nsIURI aURI, nullable nsIURI aLastVisitedURI, uint32_t aFlags, uint64_t aBrowserId);
 diff --git a/dom/ipc/PContent.ipdl b/dom/ipc/PContent.ipdl
-index fadab6201389cebcf6fb8fd7c26152f8d76e031c..325af8964fea12a1cadf76023fcc2c4236bb538b 100644
+index c448bfcef246c32a6ded53066d096eefd0ac04ca..e17916640df096adfaf31a4ca6dd6a050afb1ff9 100644
 --- a/dom/ipc/PContent.ipdl
 +++ b/dom/ipc/PContent.ipdl
 @@ -40,7 +40,9 @@ include protocol PWindowGlobal;
@@ -1939,7 +1939,7 @@ index fadab6201389cebcf6fb8fd7c26152f8d76e031c..325af8964fea12a1cadf76023fcc2c42
        uint32_t[] namespaces);
  
 diff --git a/dom/ipc/PWindowGlobal.ipdl b/dom/ipc/PWindowGlobal.ipdl
-index e80a69c477e58cb26dd9ede3714bcfe6da757b31..e6ec541a20bc35091a093b56fd62f16417bc34a2 100644
+index 8d3cc0bcadf2d6a5cdd4c8e0d5a8c80b55dbca9c..37124c74a6ec5a476aca1385b321eef7a5409c5d 100644
 --- a/dom/ipc/PWindowGlobal.ipdl
 +++ b/dom/ipc/PWindowGlobal.ipdl
 @@ -5,7 +5,9 @@
@@ -2002,7 +2002,7 @@ index e80a69c477e58cb26dd9ede3714bcfe6da757b31..e6ec541a20bc35091a093b56fd62f164
  
  child:
    async __delete__();
-@@ -243,10 +263,16 @@ parent:
+@@ -242,10 +262,16 @@ parent:
    // parent's MediaController can record the per-browsing-context override.
    async NotifyAudioSessionTypeOverride(AudioSessionType aType);
  
@@ -2034,7 +2034,7 @@ index 9f8b6e8ed6b50029101eb96a3b0b4f1319b9a38d..ecc7956174368cdddfd1086f740e2ec8
  #include "mozilla/dom/InProcessParent.h"
  #include "mozilla/dom/JSActorService.h"
 diff --git a/dom/ipc/WindowGlobalParent.cpp b/dom/ipc/WindowGlobalParent.cpp
-index 99be1963e3e72a7bae4a425a0c6cb7066a2a08b1..4fd608aa72992f6a98f6533f964698307875d8a7 100644
+index f6ce5ecdb6003329ec5280f04c19046587e214f6..4b969325e43dcb1963dfe889b806dabf9cec069e 100644
 --- a/dom/ipc/WindowGlobalParent.cpp
 +++ b/dom/ipc/WindowGlobalParent.cpp
 @@ -15,7 +15,9 @@
@@ -2099,7 +2099,7 @@ index 99be1963e3e72a7bae4a425a0c6cb7066a2a08b1..4fd608aa72992f6a98f6533f96469830
  
    aResolve(result);
    return IPC_OK();
-@@ -2163,32 +2179,40 @@ IPCResult WindowGlobalParent::RecvNotifyAudioSessionTypeOverride(
+@@ -2160,32 +2176,40 @@ IPCResult WindowGlobalParent::RecvNotifyAudioSessionTypeOverride(
    return IPC_OK();
  }
  
@@ -2141,10 +2141,10 @@ index 99be1963e3e72a7bae4a425a0c6cb7066a2a08b1..4fd608aa72992f6a98f6533f96469830
  NS_IMPL_CYCLE_COLLECTION_CLASS(WindowGlobalParent)
  
 diff --git a/dom/ipc/WindowGlobalParent.h b/dom/ipc/WindowGlobalParent.h
-index 6942b41e3e9d4d4507dcf1b6d8279037173b0e9d..e32234c4b0ea84e823fbefc175be52aaf59f43a2 100644
+index 4ec595dc1ef9b40535d8c77796e88d4dcac4a49f..bb477d571d0f6dfdda2758973b88c458297e5f7b 100644
 --- a/dom/ipc/WindowGlobalParent.h
 +++ b/dom/ipc/WindowGlobalParent.h
-@@ -392,19 +392,21 @@ class WindowGlobalParent final : public WindowContext,
+@@ -391,19 +391,21 @@ class WindowGlobalParent final : public WindowContext,
    mozilla::ipc::IPCResult RecvNotifyAudioSessionTypeOverride(
        const dom::AudioSessionType& aType);
  
@@ -3270,7 +3270,7 @@ index 0bcb62f453abc952d8241bf4159d748d16c478ab..1f7871f571294c64a0f52f7018bfb7ce
    async FlushActiveCheckerboardReportsDone();
  
 diff --git a/gfx/layers/ipc/CompositorBridgeParent.cpp b/gfx/layers/ipc/CompositorBridgeParent.cpp
-index 86ba66059db56bdec47e27551af4a675b6e45687..489c6c22feb7e8d697dbe79e01c0116cb4fb4849 100644
+index 165be9b8ac9e13ae472abc25061592c47847a799..11b05ef243e42ca6f99796349db06a33cbd93565 100644
 --- a/gfx/layers/ipc/CompositorBridgeParent.cpp
 +++ b/gfx/layers/ipc/CompositorBridgeParent.cpp
 @@ -418,6 +418,7 @@ mozilla::ipc::IPCResult CompositorBridgeParent::RecvPause() {
@@ -3629,7 +3629,7 @@ index b58cf565c5d8080b6092c39c4494401c500da304..1fc03d92aea481c164b28b1e53b0bf31
    RefPtr<IDCompositionDevice2> mDirectCompositionDevice
        MOZ_GUARDED_BY(mDeviceLock);
 diff --git a/gfx/thebes/gfxPlatform.cpp b/gfx/thebes/gfxPlatform.cpp
-index 2bfb6601831a668f4de32c6f91e8cffc2ca06ee5..b5229b3b9e51cc3dec5bebb5c8d807ec88a4149f 100644
+index 73d74e7cd8edf8990e368b1f122195db1a3affcd..a07e78a48d9151d710a84c191cc3ec929ecfaa95 100644
 --- a/gfx/thebes/gfxPlatform.cpp
 +++ b/gfx/thebes/gfxPlatform.cpp
 @@ -57,8 +57,12 @@
@@ -4192,7 +4192,7 @@ index 5d10c901c31a65f79034fbb2efa9151ef4e18b01..bc6a1c77d37a31429930c29e0d5579ea
          "/desktop-embedder/modules/NavisAndroidSearch.sys.mjs",
          "/desktop-embedder/modules/NavisSearchPolicy.sys.mjs",
 diff --git a/netwerk/protocol/http/nsHttpChannel.cpp b/netwerk/protocol/http/nsHttpChannel.cpp
-index a6c5525cc600952c26f808840160e9a1e9b142c4..eeeb8cdd691a2996c161bb3515a546bbba0d9ebc 100644
+index 48e3475c51a1e358ad9393d67d66e2da4355296c..3def57e92532256a3a3cb15deb1d43b31cbc394c 100644
 --- a/netwerk/protocol/http/nsHttpChannel.cpp
 +++ b/netwerk/protocol/http/nsHttpChannel.cpp
 @@ -11,7 +11,9 @@
@@ -4205,7 +4205,7 @@ index a6c5525cc600952c26f808840160e9a1e9b142c4..eeeb8cdd691a2996c161bb3515a546bb
  #include "mozilla/glean/AntitrackingMetrics.h"
  #include "mozilla/glean/NetwerkMetrics.h"
  #include "mozilla/glean/NetwerkProtocolHttpMetrics.h"
-@@ -6853,6 +6855,7 @@ nsresult nsHttpChannel::AsyncProcessRedirection(uint32_t redirectType) {
+@@ -6864,6 +6866,7 @@ nsresult nsHttpChannel::AsyncProcessRedirection(uint32_t redirectType) {
      }
    }
  
@@ -4213,7 +4213,7 @@ index a6c5525cc600952c26f808840160e9a1e9b142c4..eeeb8cdd691a2996c161bb3515a546bb
    // if we have a Set-Login header, we should try to handle it here
    nsAutoCString setLogin;
    if (NS_SUCCEEDED(mResponseHead->GetHeader(nsHttp::Set_Login, setLogin))) {
-@@ -6878,7 +6881,7 @@ nsresult nsHttpChannel::AsyncProcessRedirection(uint32_t redirectType) {
+@@ -6889,7 +6892,7 @@ nsresult nsHttpChannel::AsyncProcessRedirection(uint32_t redirectType) {
        }
      }
    }

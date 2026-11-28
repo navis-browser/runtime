@@ -119,7 +119,7 @@ index 796b255c5e6e3888721fcd8a68b0e8643bc71a0c..c86d120791657ce66a0dbeede2ebdd39
  #include "mozilla/dom/RemoteWorkerService.h"
  #include "mozilla/dom/ScreenOrientation.h"
 diff --git a/dom/ipc/ContentParent.cpp b/dom/ipc/ContentParent.cpp
-index b9b41760738017ac4912b1d2fe37ecd6db831fc2..912dfec9d59b336366422cb716e769755afba3f0 100644
+index 666d89268ff2a8212f0af80e759a6868774aa6c9..b564577cf0e140c38ca33051ab9036be60763b9c 100644
 --- a/dom/ipc/ContentParent.cpp
 +++ b/dom/ipc/ContentParent.cpp
 @@ -114,7 +114,9 @@
@@ -384,7 +384,7 @@ index d25f08f78ead8cbcf1dcf6ba38dc7313c80dfd2d..0c56bf1f0eb4c9af56ccb0e600f6b279
    void WorkerIsIdle(ServiceWorkerInfo* aWorker);
  
 diff --git a/dom/serviceworkers/ServiceWorkerOp.cpp b/dom/serviceworkers/ServiceWorkerOp.cpp
-index 120557183fbd606fc926b31cc26bf3e244957ddb..fa234dea13d351ca2fb7712343098b0e2307bd55 100644
+index 52199f3b4f09c7b860a73b81b5c5481e7722bf1e..bcae57288d58df03f5f234d8fc8d0009d97e5f9a 100644
 --- a/dom/serviceworkers/ServiceWorkerOp.cpp
 +++ b/dom/serviceworkers/ServiceWorkerOp.cpp
 @@ -32,9 +32,11 @@
@@ -429,7 +429,7 @@ index 120557183fbd606fc926b31cc26bf3e244957ddb..fa234dea13d351ca2fb7712343098b0e
  
  class NotificationEventOp : public ExtendableEventOp,
                              public nsITimerCallback,
-@@ -2081,6 +2087,7 @@ class ExtensionAPIEventOp final : public ServiceWorkerOp {
+@@ -2087,6 +2093,7 @@ class ExtensionAPIEventOp final : public ServiceWorkerOp {
        op = MakeRefPtr<CookieChangeEventOp>(std::move(aArgs),
                                             std::move(aCallback));
        break;
@@ -437,7 +437,7 @@ index 120557183fbd606fc926b31cc26bf3e244957ddb..fa234dea13d351ca2fb7712343098b0e
      case ServiceWorkerOpArgs::TServiceWorkerPushEventOpArgs:
        op = MakeRefPtr<PushEventOp>(std::move(aArgs), std::move(aCallback));
        break;
-@@ -2088,6 +2095,7 @@ class ExtensionAPIEventOp final : public ServiceWorkerOp {
+@@ -2094,6 +2101,7 @@ class ExtensionAPIEventOp final : public ServiceWorkerOp {
        op = MakeRefPtr<PushSubscriptionChangeEventOp>(std::move(aArgs),
                                                       std::move(aCallback));
        break;

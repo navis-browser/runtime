@@ -1,5 +1,5 @@
 diff --git a/dom/ipc/BrowserParent.cpp b/dom/ipc/BrowserParent.cpp
-index 48f1fa37f9e579edf5ebd412f76fd70fb69b84af..1a902029ab0dde33f11c8f3ce3ae769e12a5f136 100644
+index e936b3f14ad617bb0bcc1098df21c4651c4570a5..39b21ea873ba0f31adf2fde2f2c78106bd86637b 100644
 --- a/dom/ipc/BrowserParent.cpp
 +++ b/dom/ipc/BrowserParent.cpp
 @@ -94,6 +94,10 @@
@@ -13,7 +13,7 @@ index 48f1fa37f9e579edf5ebd412f76fd70fb69b84af..1a902029ab0dde33f11c8f3ce3ae769e
  #include "nsNetUtil.h"
  #include "nsQueryActor.h"
  #include "nsSHistory.h"
-@@ -1540,11 +1544,98 @@ void BrowserParent::MouseEnterIntoWidget() {
+@@ -1550,11 +1554,98 @@ void BrowserParent::MouseEnterIntoWidget() {
    mIsMouseEnterIntoWidgetEventSuppressed = true;
  }
  
@@ -113,7 +113,7 @@ index 48f1fa37f9e579edf5ebd412f76fd70fb69b84af..1a902029ab0dde33f11c8f3ce3ae769e
    // process directly (see
    // https://bugzilla.mozilla.org/show_bug.cgi?id=1549355), we probably don't
 diff --git a/dom/ipc/BrowserParent.h b/dom/ipc/BrowserParent.h
-index b95ab6d6d271411f4260971dd70969801b525ad8..27fd782b7893aa9fa6bd134a33ef35c3cf692b54 100644
+index 2119bfdd2898f26444477aacb288cfd15a47f1ac..c979ff1b5d676436306497b7532e3ba61ee41d87 100644
 --- a/dom/ipc/BrowserParent.h
 +++ b/dom/ipc/BrowserParent.h
 @@ -65,6 +65,7 @@ namespace dom {
@@ -136,7 +136,7 @@ index b95ab6d6d271411f4260971dd70969801b525ad8..27fd782b7893aa9fa6bd134a33ef35c3
    static BrowserParent* GetFrom(nsFrameLoader* aFrameLoader);
  
    static BrowserParent* GetFrom(PBrowserParent* aBrowserParent);
-@@ -1026,6 +1032,13 @@ class BrowserParent final : public PBrowserParent,
+@@ -1029,6 +1035,13 @@ class BrowserParent final : public PBrowserParent,
    // time we fire a mouse event and the BrowserChild is ready.
    bool mIsMouseEnterIntoWidgetEventSuppressed : 1;
  

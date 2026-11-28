@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 25ff374395233c085fbcec99bd0c7e0fea8afea8..afb81c4f1f083521b1cd4166b19235f413e7f9e3 100644
+index c1fe2606a5fe6329fde7544564f1e295a8074180..2938f05578bdc892b0bea99343a22efe7be85b5a 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -2966,6 +2966,7 @@ dependencies = [
@@ -10,7 +10,7 @@ index 25ff374395233c085fbcec99bd0c7e0fea8afea8..afb81c4f1f083521b1cd4166b19235f4
   "neqo_glue",
   "netwerk_helper",
   "nserror",
-@@ -5367,6 +5368,17 @@ dependencies = [
+@@ -5372,6 +5373,17 @@ dependencies = [
   "unicode-ident",
  ]
  
@@ -250,7 +250,7 @@ index 7787a6d8a6096fa4bac0d390673f4f9ce1aba62e..b22b3a5a9402c588106610d6d91e0400
    PCycleCollectWithLogsChild* AllocPCycleCollectWithLogsChild(
        const bool& aDumpAllTraces, const FileDescriptor& aGCLog,
 diff --git a/dom/ipc/ContentParent.cpp b/dom/ipc/ContentParent.cpp
-index 35db7964b92dcdcaad61e170943665cdbb545b1b..d80e4b1359caccfea40c00a85941672febc4071a 100644
+index e46f84904f0bdd89b6f451292dbca319e789d76b..390d74dff9993b4c6a88e9f04ff9c4bcbe70022b 100644
 --- a/dom/ipc/ContentParent.cpp
 +++ b/dom/ipc/ContentParent.cpp
 @@ -78,7 +78,9 @@
@@ -293,7 +293,7 @@ index b26c7320937a34e183eca3fa0f2455cee33cbb03..78c10f4523500314ef24ac1ea48bb320
    PCycleCollectWithLogsParent* AllocPCycleCollectWithLogsParent(
        const bool& aDumpAllTraces, const FileDescriptor& aGCLog,
 diff --git a/dom/ipc/PContent.ipdl b/dom/ipc/PContent.ipdl
-index fba923b55aeddc13fce10a37d6aae8586c5747e8..0016353dfc486a3b87e7a15d4eff5d57bb63104c 100644
+index f180d5e91a54d6c7bb04806e2f2744ef5c3aa769..b42e63e826989492882eb4afee254782c1216504 100644
 --- a/dom/ipc/PContent.ipdl
 +++ b/dom/ipc/PContent.ipdl
 @@ -16,6 +16,7 @@ include protocol PExternalHelperApp;
@@ -363,10 +363,10 @@ index 97e8c32b700211c8e0d8fa70ea9e79e3870ddee0..41234f3e925c30eb454a8898ec3933a3
    /**
     * Get the nsIDOMWindowUtils for this window.
 diff --git a/gfx/thebes/moz.build b/gfx/thebes/moz.build
-index 6919fcff1cd3010c7c05697515b2da6b1241bf2f..b1fcaa6af7dfd1f9aa788b2b3c66780b7357e8b4 100644
+index a9f68b056300c4b545832f641b2520c50d566628..185dc0d7cdbf895a42ba5279a66c4e2c80cc6dd6 100644
 --- a/gfx/thebes/moz.build
 +++ b/gfx/thebes/moz.build
-@@ -160,7 +160,6 @@ elif CONFIG["MOZ_WIDGET_TOOLKIT"] == "windows":
+@@ -161,7 +161,6 @@ elif CONFIG["MOZ_WIDGET_TOOLKIT"] == "windows":
      ]
      EXPORTS.mozilla.gfx += [
          "PrintTargetPDF.h",
@@ -374,7 +374,7 @@ index 6919fcff1cd3010c7c05697515b2da6b1241bf2f..b1fcaa6af7dfd1f9aa788b2b3c66780b
      ]
      SOURCES += [
          "DisplayConfigWindows.cpp",
-@@ -170,8 +169,14 @@ elif CONFIG["MOZ_WIDGET_TOOLKIT"] == "windows":
+@@ -171,8 +170,14 @@ elif CONFIG["MOZ_WIDGET_TOOLKIT"] == "windows":
          "gfxWindowsPlatform.cpp",
          "gfxWindowsSurface.cpp",
          "PrintTargetPDF.cpp",
@@ -391,7 +391,7 @@ index 6919fcff1cd3010c7c05697515b2da6b1241bf2f..b1fcaa6af7dfd1f9aa788b2b3c66780b
          "gfxDWriteFontList.cpp",
      ]
 diff --git a/netwerk/protocol/http/HttpBaseChannel.cpp b/netwerk/protocol/http/HttpBaseChannel.cpp
-index 3f917c6cfe65b87b0fe6ede6f945a64360499c97..2dac0f6ae25e2201abb1f1f27770955a4574181b 100644
+index 9af4cd634525ce71eda4db4923d9040bea27f37a..bdf54e81e3b4b5e9746fa9609dc2afd0cbbb706d 100644
 --- a/netwerk/protocol/http/HttpBaseChannel.cpp
 +++ b/netwerk/protocol/http/HttpBaseChannel.cpp
 @@ -33,7 +33,9 @@
@@ -405,7 +405,7 @@ index 3f917c6cfe65b87b0fe6ede6f945a64360499c97..2dac0f6ae25e2201abb1f1f27770955a
  #include "mozilla/dom/BrowsingContext.h"
  #include "mozilla/dom/CanonicalBrowsingContext.h"
  #include "mozilla/dom/Document.h"
-@@ -3478,7 +3480,9 @@ OpaqueResponse HttpBaseChannel::BlockOrFilterOpaqueResponse(
+@@ -3489,7 +3491,9 @@ OpaqueResponse HttpBaseChannel::BlockOrFilterOpaqueResponse(
      OpaqueResponseBlocker* aORB, const nsAString& aReason,
      const OpaqueResponseBlockedTelemetryReason aTelemetryReason,
      const char* aFormat, ...) {
@@ -1051,10 +1051,10 @@ index 593f8b9b9cfc8ed24fc10cb854eca5893636b6f1..f6f23bf6a644d3de3c72983ef9b9b87a
  )
  set_config("MOZ_BACKGROUNDTASKS", True, when="--enable-backgroundtasks")
 diff --git a/toolkit/mozapps/extensions/AddonManager.sys.mjs b/toolkit/mozapps/extensions/AddonManager.sys.mjs
-index 3d7781c0e9bf9e9a9c7d25b6273d4b56df210092..cade3fe79fd31d0d440c2a66526e849c945ffb78 100644
+index 4c3cdf2e0e414dbf17aee438772e589b2c39d0ce..418fc08fa4e8f059151fea7d27c5ae7164b4f184 100644
 --- a/toolkit/mozapps/extensions/AddonManager.sys.mjs
 +++ b/toolkit/mozapps/extensions/AddonManager.sys.mjs
-@@ -5197,6 +5197,14 @@ export class EnvironmentAddonBuilder {
+@@ -5218,6 +5218,14 @@ export class EnvironmentAddonBuilder {
     * @return Promise<object> containing the addon data.
     */
    async _getActiveAddons() {

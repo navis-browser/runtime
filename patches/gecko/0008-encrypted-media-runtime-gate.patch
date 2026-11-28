@@ -586,7 +586,7 @@ index 548bdd427a78234fb414102b5b99a15be599c628..9297e39534f59a951613fb78d8a01e14
  }
  
 diff --git a/dom/media/mediaelement/HTMLMediaElement.cpp b/dom/media/mediaelement/HTMLMediaElement.cpp
-index 6cd37c384c13b21466a396015b44762ae6b5e02f..95d46bab7d63ff1dd7889c93a37bbd290bdcc064 100644
+index 991bde0da9a669d5316197cce63061ddeebf0030..d88f43c49c2638939caee81e91f27cba2b5fecc3 100644
 --- a/dom/media/mediaelement/HTMLMediaElement.cpp
 +++ b/dom/media/mediaelement/HTMLMediaElement.cpp
 @@ -54,7 +54,9 @@
@@ -672,7 +672,7 @@ index 6cd37c384c13b21466a396015b44762ae6b5e02f..95d46bab7d63ff1dd7889c93a37bbd29
    if (mVideoFrameContainer) {
      result->mCompositorDroppedFrames =
          mVideoFrameContainer->GetDroppedImageCount();
-@@ -4915,7 +4933,9 @@ HTMLMediaElement::~HTMLMediaElement() {
+@@ -4912,7 +4930,9 @@ HTMLMediaElement::~HTMLMediaElement() {
    }
    UnregisterActivityObserver();
  
@@ -682,7 +682,7 @@ index 6cd37c384c13b21466a396015b44762ae6b5e02f..95d46bab7d63ff1dd7889c93a37bbd29
    mAllowedToPlayPromise.RejectIfExists(NS_ERROR_FAILURE, __func__);
  
    if (mDecoder) {
-@@ -5832,6 +5852,7 @@ nsresult HTMLMediaElement::FinishDecoderSetup(MediaDecoder* aDecoder) {
+@@ -5829,6 +5849,7 @@ nsresult HTMLMediaElement::FinishDecoderSetup(MediaDecoder* aDecoder) {
      mDecoder->SetSink(mSink.second);
    }
  
@@ -690,7 +690,7 @@ index 6cd37c384c13b21466a396015b44762ae6b5e02f..95d46bab7d63ff1dd7889c93a37bbd29
    if (mMediaKeys) {
      if (mMediaKeys->GetCDMProxy()) {
        mDecoder->SetCDMProxy(mMediaKeys->GetCDMProxy());
-@@ -5841,6 +5862,7 @@ nsresult HTMLMediaElement::FinishDecoderSetup(MediaDecoder* aDecoder) {
+@@ -5838,6 +5859,7 @@ nsresult HTMLMediaElement::FinishDecoderSetup(MediaDecoder* aDecoder) {
        return NS_ERROR_FAILURE;
      }
    }
@@ -698,7 +698,7 @@ index 6cd37c384c13b21466a396015b44762ae6b5e02f..95d46bab7d63ff1dd7889c93a37bbd29
  
    if (mChannelLoader) {
      mChannelLoader->Done();
-@@ -6326,7 +6348,6 @@ void HTMLMediaElement::PlaybackEnded() {
+@@ -6323,7 +6345,6 @@ void HTMLMediaElement::PlaybackEnded() {
        return;
      }
    }
@@ -706,7 +706,7 @@ index 6cd37c384c13b21466a396015b44762ae6b5e02f..95d46bab7d63ff1dd7889c93a37bbd29
    FireTimeUpdate(TimeupdateType::eMandatory);
  
    if (!mPaused) {
-@@ -7332,6 +7353,7 @@ void HTMLMediaElement::NotifyOwnerDocumentActivityChanged() {
+@@ -7329,6 +7350,7 @@ void HTMLMediaElement::NotifyOwnerDocumentActivityChanged() {
    SuspendOrResumeElement(shouldSuspend);
  
    // If the owning document has become inactive we should shutdown the CDM.
@@ -714,7 +714,7 @@ index 6cd37c384c13b21466a396015b44762ae6b5e02f..95d46bab7d63ff1dd7889c93a37bbd29
    if (!OwnerDoc()->IsCurrentActiveDocument() && mMediaKeys) {
      // We don't shutdown MediaKeys here because it also listens for document
      // activity and will take care of shutting down itself.
-@@ -7341,6 +7363,7 @@ void HTMLMediaElement::NotifyOwnerDocumentActivityChanged() {
+@@ -7338,6 +7360,7 @@ void HTMLMediaElement::NotifyOwnerDocumentActivityChanged() {
        ShutdownDecoder();
      }
    }
@@ -722,7 +722,7 @@ index 6cd37c384c13b21466a396015b44762ae6b5e02f..95d46bab7d63ff1dd7889c93a37bbd29
  
    AddRemoveSelfReference();
  }
-@@ -7731,6 +7754,7 @@ void HTMLMediaElement::OnVisibilityChange(Visibility aNewVisibility) {
+@@ -7728,6 +7751,7 @@ void HTMLMediaElement::OnVisibilityChange(Visibility aNewVisibility) {
    NotifyDecoderActivityChanges();
  }
  
@@ -730,7 +730,7 @@ index 6cd37c384c13b21466a396015b44762ae6b5e02f..95d46bab7d63ff1dd7889c93a37bbd29
  MediaKeys* HTMLMediaElement::GetMediaKeys() const { return mMediaKeys; }
  
  bool HTMLMediaElement::ContainsRestrictedContent() const {
-@@ -7917,6 +7941,9 @@ void HTMLMediaElement::ResetSetMediaKeysTempVariables() {
+@@ -7914,6 +7938,9 @@ void HTMLMediaElement::ResetSetMediaKeysTempVariables() {
    mAttachingMediaKey = false;
    mIncomingMediaKeys = nullptr;
  }
@@ -740,7 +740,7 @@ index 6cd37c384c13b21466a396015b44762ae6b5e02f..95d46bab7d63ff1dd7889c93a37bbd29
  
  bool HTMLMediaElement::MozAudioCaptured() const {
    ReportToConsole(nsIScriptError::warningFlag,
-@@ -7928,6 +7955,7 @@ bool HTMLMediaElement::MozAudioCaptured() const {
+@@ -7925,6 +7952,7 @@ bool HTMLMediaElement::MozAudioCaptured() const {
    return mAudioCaptured;
  }
  
@@ -748,7 +748,7 @@ index 6cd37c384c13b21466a396015b44762ae6b5e02f..95d46bab7d63ff1dd7889c93a37bbd29
  already_AddRefed<Promise> HTMLMediaElement::SetMediaKeys(
      mozilla::dom::MediaKeys* aMediaKeys, ErrorResult& aRv) {
    LOG(LogLevel::Debug, ("{} SetMediaKeys({}) mMediaKeys={} mDecoder={}",
-@@ -8001,9 +8029,11 @@ EventHandlerNonNull* HTMLMediaElement::GetOnwaitingforkey() {
+@@ -7998,9 +8026,11 @@ EventHandlerNonNull* HTMLMediaElement::GetOnwaitingforkey() {
  void HTMLMediaElement::SetOnwaitingforkey(EventHandlerNonNull* aCallback) {
    EventTarget::SetEventHandler(nsGkAtoms::onwaitingforkey, aCallback);
  }
@@ -760,7 +760,7 @@ index 6cd37c384c13b21466a396015b44762ae6b5e02f..95d46bab7d63ff1dd7889c93a37bbd29
    LOG(LogLevel::Debug,
        ("{} DispatchEncrypted initDataType='{}'", fmt::ptr(this),
         NS_ConvertUTF16toUTF8(aInitDataType).get()));
-@@ -8029,6 +8059,7 @@ void HTMLMediaElement::DispatchEncrypted(const nsTArray<uint8_t>& aInitData,
+@@ -8026,6 +8056,7 @@ void HTMLMediaElement::DispatchEncrypted(const nsTArray<uint8_t>& aInitData,
      nsPrintfCString markerName{"%p:encrypted", this};
      PROFILER_MARKER_UNTYPED(markerName, MEDIA_PLAYBACK);
    }
@@ -768,7 +768,7 @@ index 6cd37c384c13b21466a396015b44762ae6b5e02f..95d46bab7d63ff1dd7889c93a37bbd29
  }
  
  bool HTMLMediaElement::IsEventAttributeNameInternal(nsAtom* aName) {
-@@ -8037,6 +8068,7 @@ bool HTMLMediaElement::IsEventAttributeNameInternal(nsAtom* aName) {
+@@ -8034,6 +8065,7 @@ bool HTMLMediaElement::IsEventAttributeNameInternal(nsAtom* aName) {
  }
  
  void HTMLMediaElement::NotifyWaitingForKey() {
@@ -776,7 +776,7 @@ index 6cd37c384c13b21466a396015b44762ae6b5e02f..95d46bab7d63ff1dd7889c93a37bbd29
    LOG(LogLevel::Debug, ("{}, NotifyWaitingForKey()", fmt::ptr(this)));
  
    // http://w3c.github.io/encrypted-media/#wait-for-key
-@@ -8052,6 +8084,7 @@ void HTMLMediaElement::NotifyWaitingForKey() {
+@@ -8049,6 +8081,7 @@ void HTMLMediaElement::NotifyWaitingForKey() {
      // affect mReadyState.
      mWatchManager.ManualNotify(&HTMLMediaElement::UpdateReadyStateInternal);
    }
@@ -784,7 +784,7 @@ index 6cd37c384c13b21466a396015b44762ae6b5e02f..95d46bab7d63ff1dd7889c93a37bbd29
  }
  
  AudioTrackList* HTMLMediaElement::AudioTracks() { return mAudioTrackList; }
-@@ -8335,6 +8368,7 @@ void HTMLMediaElement::AsyncRejectPendingPlayPromises(nsresult aError) {
+@@ -8332,6 +8365,7 @@ void HTMLMediaElement::AsyncRejectPendingPlayPromises(nsresult aError) {
  }
  
  void HTMLMediaElement::GetEMEInfo(dom::EMEDebugInfo& aInfo) {
@@ -792,7 +792,7 @@ index 6cd37c384c13b21466a396015b44762ae6b5e02f..95d46bab7d63ff1dd7889c93a37bbd29
    MOZ_ASSERT(NS_IsMainThread(),
               "MediaKeys expects to be interacted with on main thread!");
    if (!mMediaKeys) {
-@@ -8342,6 +8376,7 @@ void HTMLMediaElement::GetEMEInfo(dom::EMEDebugInfo& aInfo) {
+@@ -8339,6 +8373,7 @@ void HTMLMediaElement::GetEMEInfo(dom::EMEDebugInfo& aInfo) {
    }
    mMediaKeys->GetKeySystem(aInfo.mKeySystem);
    mMediaKeys->GetSessionsInfo(aInfo.mSessionsInfo);
@@ -800,7 +800,7 @@ index 6cd37c384c13b21466a396015b44762ae6b5e02f..95d46bab7d63ff1dd7889c93a37bbd29
  }
  
  void HTMLMediaElement::NotifyDecoderActivityChanges() const {
-@@ -8369,12 +8404,16 @@ bool HTMLMediaElement::IsAudible() const {
+@@ -8366,12 +8401,16 @@ bool HTMLMediaElement::IsAudible() const {
  }
  
  Maybe<nsAutoString> HTMLMediaElement::GetKeySystem() const {
@@ -817,7 +817,7 @@ index 6cd37c384c13b21466a396015b44762ae6b5e02f..95d46bab7d63ff1dd7889c93a37bbd29
  }
  
  void HTMLMediaElement::ConstructMediaTracks(const MediaInfo* aInfo) {
-@@ -8755,7 +8794,7 @@ void HTMLMediaElement::MaybeMarkSHEntryAsUserInteracted() {
+@@ -8752,7 +8791,7 @@ void HTMLMediaElement::MaybeMarkSHEntryAsUserInteracted() {
    }
  }
  

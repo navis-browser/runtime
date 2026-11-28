@@ -111,6 +111,40 @@ index 48536b22cec86cf33cef07819f45b920ebbcfb25..0d455d9708251c164f7b1989f4ddae58
          value: this.state.height,
          onBlur: this.onInputBlur,
          onChange: this.onInputChange,
+diff --git a/devtools/client/shared/build/node-templates.mozbuild b/devtools/client/shared/build/node-templates.mozbuild
+index e20aca3434b0e5fa89a90d218a3052bf41ba4cd3..427ad9ec6b52554d2ae1d1400301ef1042ec628c 100644
+--- a/devtools/client/shared/build/node-templates.mozbuild
++++ b/devtools/client/shared/build/node-templates.mozbuild
+@@ -12,23 +12,18 @@ def CompiledModules(*modules):
+             "File in directory provided to CompiledModules not allowed: " + RELATIVEDIR
+         )
+ 
+-    # HACK. Template export() propagation is janky so we have to re-implement the
+-    # logic for computing FINAL_TARGET from scratch. Here we emulate the
+-    # DIST_SUBDIR export in devtools/moz.build.
+-    if CONFIG["MOZ_BUILD_APP"] == "browser":
+-        final_target = "/dist/bin/browser"
+-    else:
+-        final_target = "/dist/bin"
+-
+-    final = "/".join([final_target, "chrome/devtools/modules", RELATIVEDIR])
+     # We have to insert a first entry as recursivemake overrides the first entry and we end up with empty files
+     # for the first file only.
+     GeneratedFile(
+         "node.stub",
+-        *[final + "/" + module for module in modules],
++        *modules,
+         script="/python/mozbuild/mozbuild/action/node.py",
+         entry_point="generate",
+         inputs=["/devtools/client/shared/build/build.js"]
+         + [module for module in modules],
+-        flags=["/".join([TOPOBJDIR, final])],
++        flags=[OBJDIR],
+     )
++
++    # Keep generated modules outside dist so install-root refreshes can restore
++    # them through the same manifests as ordinary DevTools modules.
++    DevToolsModules(*sorted(["!" + module for module in modules]))
 diff --git a/devtools/client/shared/widgets/tooltip/HTMLTooltip.js b/devtools/client/shared/widgets/tooltip/HTMLTooltip.js
 index 425bc7a4c16b419ac13b253f250dca62d648593d..3c265b6241f2c908abcf17994a1b4fbe696a1916 100644
 --- a/devtools/client/shared/widgets/tooltip/HTMLTooltip.js
@@ -353,7 +387,7 @@ index b22b3a5a9402c588106610d6d91e040015ebbaee..3a7b669e7fd746e7055c68cfdbd5c1e8
  
    bool DeallocPHeapSnapshotTempFileHelperChild(
 diff --git a/dom/ipc/ContentParent.cpp b/dom/ipc/ContentParent.cpp
-index 912dfec9d59b336366422cb716e769755afba3f0..939c64d398f088090b8ef53f11ade25594199700 100644
+index b564577cf0e140c38ca33051ab9036be60763b9c..d9f3a943d2b71e38f856bab71be366d8f59401e1 100644
 --- a/dom/ipc/ContentParent.cpp
 +++ b/dom/ipc/ContentParent.cpp
 @@ -4574,6 +4574,7 @@ bool ContentParent::DeallocPHalParent(hal_sandbox::PHalParent* aHal) {
@@ -385,7 +419,7 @@ index b0539e1ee5a0a6914e0c8e1181f906796bf9c357..620f7e99ae15a6b7dafced5536fac7be
        PHeapSnapshotTempFileHelperParent*);
  #endif
 diff --git a/dom/ipc/PContent.ipdl b/dom/ipc/PContent.ipdl
-index d551c5b195dee4e5a19abadf04a8ffd80baf9b41..fadab6201389cebcf6fb8fd7c26152f8d76e031c 100644
+index 7e478a3ec5cadbfdfa927a34762f884667273d60..c448bfcef246c32a6ded53066d096eefd0ac04ca 100644
 --- a/dom/ipc/PContent.ipdl
 +++ b/dom/ipc/PContent.ipdl
 @@ -15,6 +15,7 @@ include protocol PExtensions;
@@ -1308,36 +1342,3 @@ index 23e0b99085a71e2f7b984db7fb76edec0abbb89e..a6e441a174269ac489095e724e65bbc4
 +   skin/classic/global/icons/check-filled.svg               (../../shared/icons/check-filled.svg)
 +   skin/classic/global/icons/warning.svg                    (../../shared/icons/warning.svg)
 +#endif
-diff --git a/devtools/client/shared/build/node-templates.mozbuild b/devtools/client/shared/build/node-templates.mozbuild
---- a/devtools/client/shared/build/node-templates.mozbuild
-+++ b/devtools/client/shared/build/node-templates.mozbuild
-@@ -12,23 +12,18 @@
-             "File in directory provided to CompiledModules not allowed: " + RELATIVEDIR
-         )
- 
--    # HACK. Template export() propagation is janky so we have to re-implement the
--    # logic for computing FINAL_TARGET from scratch. Here we emulate the
--    # DIST_SUBDIR export in devtools/moz.build.
--    if CONFIG["MOZ_BUILD_APP"] == "browser":
--        final_target = "/dist/bin/browser"
--    else:
--        final_target = "/dist/bin"
--
--    final = "/".join([final_target, "chrome/devtools/modules", RELATIVEDIR])
-     # We have to insert a first entry as recursivemake overrides the first entry and we end up with empty files
-     # for the first file only.
-     GeneratedFile(
-         "node.stub",
--        *[final + "/" + module for module in modules],
-+        *modules,
-         script="/python/mozbuild/mozbuild/action/node.py",
-         entry_point="generate",
-         inputs=["/devtools/client/shared/build/build.js"]
-         + [module for module in modules],
--        flags=["/".join([TOPOBJDIR, final])],
-+        flags=[OBJDIR],
-     )
-+
-+    # Keep generated modules outside dist so install-root refreshes can restore
-+    # them through the same manifests as ordinary DevTools modules.
-+    DevToolsModules(*sorted(["!" + module for module in modules]))

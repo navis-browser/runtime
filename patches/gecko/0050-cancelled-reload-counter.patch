@@ -1,7 +1,8 @@
 diff --git a/docshell/base/nsDocShell.cpp b/docshell/base/nsDocShell.cpp
+index 8e036799cc655bc823d0b9ec8564b5bc38c95c6e..b631c29c2186b7e74204baf1eb4f921fc2286cbe 100644
 --- a/docshell/base/nsDocShell.cpp
 +++ b/docshell/base/nsDocShell.cpp
-@@ -3961,6 +3961,9 @@
+@@ -3961,6 +3961,9 @@ nsresult nsDocShell::ReloadNavigable(
    bool forceReload = IsForceReloadType(loadType);
    if (!XRE_IsParentProcess()) {
      ++mPendingReloadCount;
@@ -11,7 +12,7 @@ diff --git a/docshell/base/nsDocShell.cpp b/docshell/base/nsDocShell.cpp
      nsCOMPtr<nsIDocumentViewer> viewer(mDocumentViewer);
      NS_ENSURE_STATE(viewer);
  
-@@ -4032,7 +4035,10 @@
+@@ -4032,7 +4035,10 @@ nsresult nsDocShell::ReloadNavigable(
                             /* aNotifiedBeforeUnloadListeners */ true);
            }
          },
@@ -24,9 +25,10 @@ diff --git a/docshell/base/nsDocShell.cpp b/docshell/base/nsDocShell.cpp
      // Parent process
      bool canReload = false;
 diff --git a/docshell/test/browser/browser.toml b/docshell/test/browser/browser.toml
+index af656fe495db5c495b760e50403ab20cd7fed9c0..56230d895573deb562256bf7d2ed77ab7267f41c 100644
 --- a/docshell/test/browser/browser.toml
 +++ b/docshell/test/browser/browser.toml
-@@ -353,6 +353,8 @@
+@@ -355,6 +355,8 @@ https_first_disabled = true
  ["browser_onbeforeunload_frame.js"]
  support-files = ["head_browser_onbeforeunload.js"]
  
@@ -37,6 +39,7 @@ diff --git a/docshell/test/browser/browser.toml b/docshell/test/browser/browser.
    "os == 'win' && opt", # bug 1300351
 diff --git a/docshell/test/browser/browser_reload_after_cancelled_beforeunload.js b/docshell/test/browser/browser_reload_after_cancelled_beforeunload.js
 new file mode 100644
+index 0000000000000000000000000000000000000000..aebb6bc7626876d8f0ed6bc8c90623bd83af92f6
 --- /dev/null
 +++ b/docshell/test/browser/browser_reload_after_cancelled_beforeunload.js
 @@ -0,0 +1,48 @@
