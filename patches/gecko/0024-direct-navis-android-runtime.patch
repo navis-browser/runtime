@@ -1712,10 +1712,10 @@ index 6d941ccef5e422682c6f7a256215abab22148ff1..29527b0ccb5580c7bb24b010cb0015d8
          FINAL_TARGET_FILES.defaults.pref[arch] += [
 diff --git a/mobile/android/app/navis-prefs.js b/mobile/android/app/navis-prefs.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..2998b724a5f655a1bd400abc083665592f047b6f
+index 0000000000000000000000000000000000000000..7da7d30a2cfb2de38151c37ddf6bfa4be094f050
 --- /dev/null
 +++ b/mobile/android/app/navis-prefs.js
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,73 @@
 +// This Source Code Form is subject to the terms of the Mozilla Public
 +// License, v. 2.0. If a copy of the MPL was not distributed with this
 +// file, You can obtain one at http://mozilla.org/MPL/2.0/.
@@ -1757,7 +1757,6 @@ index 0000000000000000000000000000000000000000..2998b724a5f655a1bd400abc08366559
 +pref("captchadetection.actor.enabled", false, locked);
 +pref("dom.push.enabled", false, locked);
 +pref("browser.ml.enable", false, locked);
-+pref("browser.translations.enable", false, locked);
 +
 +// Local packages remain subject to Gecko's production signature verifier and
 +// extension documents remain isolated from ordinary Web content.
@@ -8699,10 +8698,10 @@ index 1afa14af433d77e6ae45f39f7fa4e9c89c7c9697..fc366cffb6bb443b48e337d15b667ae0
  
 diff --git a/mobile/shared/modules/navis/NavisAndroidGeckoProducer.sys.mjs b/mobile/shared/modules/navis/NavisAndroidGeckoProducer.sys.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..328fde71ccaddf606614cab0c63fcd28b97ef860
+index 0000000000000000000000000000000000000000..af2c0b05cdec931f6b419a4fd635538a283f78c0
 --- /dev/null
 +++ b/mobile/shared/modules/navis/NavisAndroidGeckoProducer.sys.mjs
-@@ -0,0 +1,410 @@
+@@ -0,0 +1,408 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this file,
 + * You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -8732,8 +8731,6 @@ index 0000000000000000000000000000000000000000..328fde71ccaddf606614cab0c63fcd28
 +  "android.permission.RECORD_AUDIO": "MICROPHONE",
 +  "android.permission.ACCESS_FINE_LOCATION": "FINE_LOCATION",
 +  "android.permission.ACCESS_COARSE_LOCATION": "COARSE_LOCATION",
-+  "android.permission.BLUETOOTH_CONNECT": "BLUETOOTH_CONNECT",
-+  "android.permission.BLUETOOTH_SCAN": "BLUETOOTH_SCAN",
 +});
 +
 +let processActorsRegistered = false;

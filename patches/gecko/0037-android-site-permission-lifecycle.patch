@@ -1,5 +1,5 @@
 diff --git a/mobile/android/geckoview/src/main/java/org/mozilla/gecko/navis/NavisAndroidSession.java b/mobile/android/geckoview/src/main/java/org/mozilla/gecko/navis/NavisAndroidSession.java
-index 96a739f74ae5a8f0626fc05c04e9ed5c96af4868..4f478b99b6f9976f05de624bbea8039d5ab275cc 100644
+index 96a739f74ae5a8f0626fc05c04e9ed5c96af4868..db7014612f3b203b0b176dde76595563543f472b 100644
 --- a/mobile/android/geckoview/src/main/java/org/mozilla/gecko/navis/NavisAndroidSession.java
 +++ b/mobile/android/geckoview/src/main/java/org/mozilla/gecko/navis/NavisAndroidSession.java
 @@ -52,6 +52,7 @@ public final class NavisAndroidSession implements AutoCloseable {
@@ -14,7 +14,7 @@ index 96a739f74ae5a8f0626fc05c04e9ed5c96af4868..4f478b99b6f9976f05de624bbea8039d
      /** A bounded PNG produced by Gecko for the current top-level document. */
      default void onFaviconChanged(long sessionId, String pageUri, String png) {}
  
-+    default void onDeviceUseChanged(long sessionId, boolean camera, boolean microphone, boolean serial) {}
++    default void onDeviceUseChanged(long sessionId, boolean camera, boolean microphone) {}
 +
      void onLoadStarted(long sessionId, long generation, String uri);
  
@@ -33,7 +33,7 @@ index 96a739f74ae5a8f0626fc05c04e9ed5c96af4868..4f478b99b6f9976f05de624bbea8039d
          break;
 +      case EVENT_DEVICE_STATE:
 +        mDelegate.onDeviceUseChanged(mSessionId, message.getBoolean("camera", false),
-+            message.getBoolean("microphone", false), message.getBoolean("serial", false));
++            message.getBoolean("microphone", false));
 +        break;
        case EVENT_FULLSCREEN:
          final boolean fullscreen = message.getBoolean("enabled", false);
@@ -279,10 +279,10 @@ index 4c19ccad4585b59bee272488d42b1715d28a7cd9..4d0856c09b8559c94add660abc19a902
          navisRuntime && (principal.privateBrowsingId !== 0 || navisDecision === "allow-session")
            ? Services.perms.EXPIRE_SESSION : Services.perms.EXPIRE_NEVER
 diff --git a/mobile/shared/modules/navis/NavisAndroidGeckoProducer.sys.mjs b/mobile/shared/modules/navis/NavisAndroidGeckoProducer.sys.mjs
-index 328fde71ccaddf606614cab0c63fcd28b97ef860..37119306f3dce97b095d19ba8345acd1bceb796b 100644
+index af2c0b05cdec931f6b419a4fd635538a283f78c0..5685193c87628d4c9190419b11a82c87238ae02f 100644
 --- a/mobile/shared/modules/navis/NavisAndroidGeckoProducer.sys.mjs
 +++ b/mobile/shared/modules/navis/NavisAndroidGeckoProducer.sys.mjs
-@@ -351,18 +351,24 @@ export function createNavisGeckoEventDispatcher({
+@@ -349,18 +349,24 @@ export function createNavisGeckoEventDispatcher({
              privateMode: privateMode(browser),
              // NavisAndroidSession transports these as JSON strings so no
              // Gecko Java object graph crosses the direct seam.
@@ -314,7 +314,7 @@ index 328fde71ccaddf606614cab0c63fcd28b97ef860..37119306f3dce97b095d19ba8345acd1
            });
        }
 diff --git a/mobile/shared/modules/navis/NavisAndroidProduct.sys.mjs b/mobile/shared/modules/navis/NavisAndroidProduct.sys.mjs
-index b9e2d8217e77488404451689fb4922ae420845a9..61aa3f7a5347df98df08283fa139f11da9c7c60a 100644
+index e8a3d01da2ed6cf5ed8c5c3c0ed36a5b2d0a371e..bcd232c7b42bec71baf440e4ea70b2838331eb41 100644
 --- a/mobile/shared/modules/navis/NavisAndroidProduct.sys.mjs
 +++ b/mobile/shared/modules/navis/NavisAndroidProduct.sys.mjs
 @@ -13,6 +13,8 @@ import { setAppearanceSetting }
@@ -357,12 +357,12 @@ index b9e2d8217e77488404451689fb4922ae420845a9..61aa3f7a5347df98df08283fa139f11d
    ));
    if (failures) throw new Error("Some site data could not be cleared");
    clearWebPermissions(web.principal);
-+  await revokeAndroidPermissions(web.principal, ["camera", "microphone", "serial", "midi", "midi-sysex"], true);
++  await revokeAndroidPermissions(web.principal, ["camera", "microphone"], true);
    return { cleared: true, origin: web.principal.originNoSuffix,
      privateMode: web.principal.privateBrowsingId !== 0 };
  }
 @@ -182,6 +191,20 @@ export async function query(window, operation, data = {}) {
-         clearWebPermissions(null, ["geolocation", "desktop-notification", "persistent-storage", "xr"]);
+         clearWebPermissions(null, ["geolocation", "desktop-notification", "persistent-storage"]);
          Services.prefs.setIntPref("navis.sitePermissions.policyVersion", 2);
        }
 +      if (Services.prefs.getIntPref("navis.sitePermissions.policyVersion", 0) < 3) {

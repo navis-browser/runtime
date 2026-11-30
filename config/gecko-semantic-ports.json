@@ -7,7 +7,7 @@
       "order": 1,
       "id": "desktop-embedder-build-mode",
       "patch": "patches/gecko/0001-desktop-embedder-build-mode.patch",
-      "sha256": "5336ad8841b29094e517cf5f28d7a9d9b6c4aee5aa4e67396d1a6d78b596362c",
+      "sha256": "076e974f523db240d860573f1468fc0028ae52c2acf0db80e9c6a22a3d4db651",
       "classification": "final-capability-adapter",
       "intent": "Define the reusable desktop Runtime build, shared safe Core link and excluded product globals.",
       "invariants": [
@@ -60,7 +60,7 @@
       "order": 4,
       "id": "webextensions-product-boundaries",
       "patch": "patches/gecko/0004-webextensions-product-boundaries.patch",
-      "sha256": "335ac7f7b73b426b78be239ef9977cf65141c2fc1add7876b94e3717c953e9b2",
+      "sha256": "99ab46ee77282107a06614927009e4da0fb5c73ca7c4bc6566d7d0caa9fb87c1",
       "classification": "final-capability-adapter",
       "intent": "Retain reviewed built-ins, explicit signed profile installs, management restrictions and product safe-mode semantics on the required upstream WebExtensions runtime.",
       "invariants": [
@@ -76,7 +76,7 @@
       "order": 5,
       "id": "observability-runtime-gate",
       "patch": "patches/gecko/0006-observability-runtime-gate.patch",
-      "sha256": "e548f0dc607a105c6f422114b52f43297c2c9614b5e75203e204812e55cb51f1",
+      "sha256": "1c3bf784b4dedecbd3e02e8bc5676e65bbd03f5c8222fdd815ce06ecd514ffb4",
       "classification": "final-capability-adapter",
       "intent": "Remove disabled modern and legacy telemetry closures while retaining inert required interfaces and matching GTest support.",
       "invariants": [
@@ -437,7 +437,7 @@
       "order": 22,
       "id": "direct-navis-android-runtime",
       "patch": "patches/gecko/0024-direct-navis-android-runtime.patch",
-      "sha256": "aaaf99c52b586b3e28ff0c3210b54dc3a84279a7710712b3d62ce78f72f12d0f",
+      "sha256": "601b49f7c6ca3fade6e27ad9948748fb83de68e5334bf01b219cfa81557dff42",
       "classification": "final-capability-adapter",
       "intent": "Own Android Runtime/Session/View lifecycle, JNI, native and Gradle build/resource graphs, accessibility and profile-isolated process services.",
       "invariants": [
@@ -489,7 +489,7 @@
       "order": 24,
       "id": "android-product-settings-security",
       "patch": "patches/gecko/0026-android-product-settings-security.patch",
-      "sha256": "2d4caf1db89e4e59b97fc87d88d7eb0a0b68d08290c9af8bd45e10e8a037e424",
+      "sha256": "294097eb3cdf2d34eb4ca21fd0f4791f493b6c9e6c776ea8dd34c53f02bb2855",
       "classification": "final-capability-adapter",
       "intent": "Project shared settings, authenticated site identity, permissions, browsing-data clearing, diagnostics and relaunch persistence.",
       "invariants": [
@@ -665,7 +665,7 @@
       "order": 35,
       "id": "android-site-permission-lifecycle",
       "patch": "patches/gecko/0037-android-site-permission-lifecycle.patch",
-      "sha256": "3728c68b21b640fecf145c01c40708fd99269c5501cc82c7743db91bc6603bde",
+      "sha256": "1034dcaf0a8197e6dc0331510a5d669ecfbfe6f111ccd55a96ac5e9c92bfa38b",
       "classification": "final-capability-adapter",
       "intent": "Keep Android site permissions, explicit camera/microphone source selection and native media state under request, document and revocation ownership.",
       "invariants": [
@@ -712,7 +712,7 @@
       "order": 38,
       "id": "excluded-web-api-graphs",
       "patch": "patches/gecko/0041-excluded-web-api-graphs.patch",
-      "sha256": "0ef526d5fa704a3f07c7601abb678f647630473215ec6615bb57dd5764433ebc",
+      "sha256": "096235d95a1b12f8608a22f0df093f89afd08c6bdb1130ee8d77a854ef383b60",
       "classification": "final-capability-adapter",
       "intent": "Remove browser-mediated device, identity, payment and XR implementation graphs when their configure capabilities are disabled.",
       "invariants": [
@@ -757,7 +757,7 @@
       "order": 41,
       "id": "local-pdf-and-printing",
       "patch": "patches/gecko/0044-local-pdf-and-printing.patch",
-      "sha256": "ed8a0de74b4c224bf4e023d607fc6d1e77744ff660fab8b32b869bcd18447959",
+      "sha256": "a71578aa5b903d2541de4d8b7761bbb3d2a6f86252f788e826e6b8d3d3597edc",
       "classification": "final-capability-adapter",
       "intent": "Restore the pinned local PDF viewer and engine printing behind Navis-owned document hosts.",
       "invariants": [
@@ -819,7 +819,7 @@
       "order": 45,
       "id": "local-page-translations",
       "patch": "patches/gecko/0048-local-page-translations.patch",
-      "sha256": "3fc03f1256397c514335b94c4a66c723e7197e24fd8c1231e10d5712e5406510",
+      "sha256": "7bec004c5f947c88282bb2cf5928d8f100423e4bc0c66e67310833c676142d8e",
       "classification": "final-capability-adapter",
       "intent": "Restore local Bergamot page translation with document-scoped actors, the existing inference process host and catalog-owned asset downloads.",
       "invariants": [

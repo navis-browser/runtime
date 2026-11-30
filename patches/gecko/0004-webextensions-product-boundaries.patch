@@ -342,11 +342,11 @@ index 1419345e24bc9aa18d029ebf314957e44e08a53d..54e29430c8ffce6ff39f3a5b446bf630
    let info = await NativeManifests.lookupManifest(
      "storage",
 diff --git a/toolkit/modules/ActorManagerParent.sys.mjs b/toolkit/modules/ActorManagerParent.sys.mjs
-index af01a6dfd252085bc476bddb802d3f480c49cd77..b2fb38d17129ea576548e73f3a5f58c65463e237 100644
+index c28b4b34ef9f10d3c2a09e3d096e1e4d7f317007..badc09a7df32aa55bcb714ae8961b946b4e8aaf7 100644
 --- a/toolkit/modules/ActorManagerParent.sys.mjs
 +++ b/toolkit/modules/ActorManagerParent.sys.mjs
-@@ -865,6 +865,7 @@ if (AppConstants.MOZ_DESKTOP_EMBEDDER) {
-   delete JSPROCESSACTORS.TranslationsEngine;
+@@ -861,6 +861,7 @@ if (AppConstants.MOZ_DESKTOP_EMBEDDER) {
+   delete JSPROCESSACTORS.MLEngine;
  }
  
 +

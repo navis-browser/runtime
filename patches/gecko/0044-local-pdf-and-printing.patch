@@ -348,18 +348,10 @@ index bc6a1c77d37a31429930c29e0d5579eadfb99536..609574003f39e67e346858d8a0faa80d
          "/desktop-embedder/modules/NavisSearchService.sys.mjs",
          "/desktop-embedder/modules/NavisSuggestionPolicy.sys.mjs",
 diff --git a/toolkit/components/moz.build b/toolkit/components/moz.build
-index 7c9200e5ac64ab0dbc143b9adf964a20f492088f..18d93dd56f2ded5bc9ee767c1ec5115075db22bc 100644
+index a9a63052028810cd1cc84cbb1d035c6c3402d390..18d93dd56f2ded5bc9ee767c1ec5115075db22bc 100644
 --- a/toolkit/components/moz.build
 +++ b/toolkit/components/moz.build
-@@ -118,7 +118,6 @@ if CONFIG["MOZ_DESKTOP_EMBEDDER"]:
-         "forgetaboutsite",
-         "pageextractor",
-         "passwordmgr",
--        "pdfjs",
-         "qrcode",
-         "reader",
-         "reportbrokensite",
-@@ -167,6 +166,8 @@ if CONFIG["BUILD_CTYPES"]:
+@@ -166,6 +166,8 @@ if CONFIG["BUILD_CTYPES"]:
  
  if CONFIG["MOZ_DESKTOP_EMBEDDER"]:
      DIRS += ["autocomplete", "captivedetect"]
@@ -575,19 +567,6 @@ index c3e6c6e153500567f2c966a945ba17021790e17b..64866d331d8d9a3e09f9e89d765a07dc
  
        this.stack.insertBefore(browser, this.paginator);
  
-diff --git a/toolkit/modules/ActorManagerParent.sys.mjs b/toolkit/modules/ActorManagerParent.sys.mjs
-index 27ded90712dd18049dd5cace8a91538325ae28a9..df3de1a884bd826e5a11d04111b7dfbf5b3a4691 100644
---- a/toolkit/modules/ActorManagerParent.sys.mjs
-+++ b/toolkit/modules/ActorManagerParent.sys.mjs
-@@ -851,8 +851,6 @@ if (AppConstants.MOZ_DESKTOP_EMBEDDER) {
-     "PictureInPicture",
-     "PictureInPictureLauncher",
-     "PictureInPictureToggle",
--    "Printing",
--    "PrintingSelection",
-     "ReportBrokenSite",
-     "Thumbnails",
-     "Translations",
 diff --git a/widget/android/NavisAndroidSupport.cpp b/widget/android/NavisAndroidSupport.cpp
 index 74aa8502d363336436507d2a2a2e94b931e0f774..8e7756d7208b29fa5d997841bff36578a810ba4c 100644
 --- a/widget/android/NavisAndroidSupport.cpp

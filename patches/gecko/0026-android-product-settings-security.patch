@@ -418,7 +418,7 @@ index 0000000000000000000000000000000000000000..4b21d301b98baaaabcb356ad47576dca
 +export { NavisAndroidBrowsingData };
 diff --git a/mobile/shared/modules/navis/NavisAndroidProduct.sys.mjs b/mobile/shared/modules/navis/NavisAndroidProduct.sys.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..b9e2d8217e77488404451689fb4922ae420845a9
+index 0000000000000000000000000000000000000000..e8a3d01da2ed6cf5ed8c5c3c0ed36a5b2d0a371e
 --- /dev/null
 +++ b/mobile/shared/modules/navis/NavisAndroidProduct.sys.mjs
 @@ -0,0 +1,274 @@
@@ -603,7 +603,7 @@ index 0000000000000000000000000000000000000000..b9e2d8217e77488404451689fb4922ae
 +      if (Services.prefs.getIntPref("navis.sitePermissions.policyVersion", 0) < 2) {
 +        // The previous boolean projection persisted even prompt dismissal. Its
 +        // old entries cannot be interpreted as explicit user intent; re-prompt.
-+        clearWebPermissions(null, ["geolocation", "desktop-notification", "persistent-storage", "xr"]);
++        clearWebPermissions(null, ["geolocation", "desktop-notification", "persistent-storage"]);
 +        Services.prefs.setIntPref("navis.sitePermissions.policyVersion", 2);
 +      }
 +      const search = await initializeAndroidSearch(data.searchLegacy);

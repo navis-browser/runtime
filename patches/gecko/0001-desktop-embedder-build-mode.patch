@@ -592,7 +592,7 @@ index 053164d8d501f0bf594efadad69e87cc91c05062..ffbdf57cb0eb43a7e5ef985d8f50f188
          "ExtensionStorageComponents.sys.mjs",
      ]
 diff --git a/toolkit/components/moz.build b/toolkit/components/moz.build
-index 1435813505f2b9ab06abb7fafb21f3968231cf93..a3ea15c42323d81afca6088e010705ddfa61ee6f 100644
+index 1435813505f2b9ab06abb7fafb21f3968231cf93..fc542a27b042e9f80586e0271c6ab21795cb7e5d 100644
 --- a/toolkit/components/moz.build
 +++ b/toolkit/components/moz.build
 @@ -12,7 +12,7 @@ with Files("uniffi*/**"):
@@ -604,7 +604,7 @@ index 1435813505f2b9ab06abb7fafb21f3968231cf93..a3ea15c42323d81afca6088e010705dd
      "aboutcheckerboard",
      "aboutmemory",
      "aboutprocesses",
-@@ -97,15 +97,53 @@ DIRS += [
+@@ -97,15 +97,52 @@ DIRS += [
      "xulstore",
  ]
  
@@ -624,7 +624,6 @@ index 1435813505f2b9ab06abb7fafb21f3968231cf93..a3ea15c42323d81afca6088e010705dd
 +        "forgetaboutsite",
 +        "pageextractor",
 +        "passwordmgr",
-+        "pdfjs",
 +        "qrcode",
 +        "reader",
 +        "reportbrokensite",
@@ -659,7 +658,7 @@ index 1435813505f2b9ab06abb7fafb21f3968231cf93..a3ea15c42323d81afca6088e010705dd
          "uniffi-js",
          "uniffi-bindgen-gecko-js/components",
      ]
-@@ -113,7 +151,10 @@ if CONFIG["MOZ_BUILD_APP"] != "mobile/android":
+@@ -113,7 +150,10 @@ if CONFIG["MOZ_BUILD_APP"] != "mobile/android":
  if CONFIG["BUILD_CTYPES"]:
      DIRS += ["ctypes"]
  
@@ -671,7 +670,7 @@ index 1435813505f2b9ab06abb7fafb21f3968231cf93..a3ea15c42323d81afca6088e010705dd
  
  if CONFIG["OS_TARGET"] != "Android":
      DIRS += ["terminator"]
-@@ -123,7 +164,10 @@ if CONFIG["MOZ_UPDATE_AGENT"]:
+@@ -123,7 +163,10 @@ if CONFIG["MOZ_UPDATE_AGENT"]:
  
  DIRS += ["build"]
  
@@ -683,7 +682,7 @@ index 1435813505f2b9ab06abb7fafb21f3968231cf93..a3ea15c42323d81afca6088e010705dd
      DIRS += ["aboutthirdparty", "aboutwindowsmessages", "gfx"]
  
  if CONFIG["TARGET_OS"] not in ("Android", "iOS"):
-@@ -135,16 +179,20 @@ if CONFIG["TARGET_OS"] not in ("Android", "iOS"):
+@@ -135,16 +178,20 @@ if CONFIG["TARGET_OS"] not in ("Android", "iOS"):
          "components.conf",
      ]
  
@@ -829,10 +828,10 @@ index 3483e33e612e834cbf83544786762105b86abfdd..51afae845faf059fdcd4fd0c1a1811da
          log::warn!("Failed to initialize viaduct-necko backend: {:?}", e);
      }
 diff --git a/toolkit/modules/ActorManagerParent.sys.mjs b/toolkit/modules/ActorManagerParent.sys.mjs
-index 8cab331f21d96dc89fa7a97d6efd7f84722a6a8f..a197cf08e615c2eeda156b6433040ca2246d1902 100644
+index 8cab331f21d96dc89fa7a97d6efd7f84722a6a8f..8fee764bdfedbcbcf777e2ac2d26968e9126e7cb 100644
 --- a/toolkit/modules/ActorManagerParent.sys.mjs
 +++ b/toolkit/modules/ActorManagerParent.sys.mjs
-@@ -825,6 +825,40 @@ if (AppConstants.platform != "android") {
+@@ -825,6 +825,36 @@ if (AppConstants.platform != "android") {
    };
  }
  
@@ -854,11 +853,8 @@ index 8cab331f21d96dc89fa7a97d6efd7f84722a6a8f..a197cf08e615c2eeda156b6433040ca2
 +    "PictureInPicture",
 +    "PictureInPictureLauncher",
 +    "PictureInPictureToggle",
-+    "Printing",
-+    "PrintingSelection",
 +    "ReportBrokenSite",
 +    "Thumbnails",
-+    "Translations",
 +    "UnselectedTabHover",
 +    "ViewSource",
 +    "ViewSourcePage",
@@ -867,7 +863,6 @@ index 8cab331f21d96dc89fa7a97d6efd7f84722a6a8f..a197cf08e615c2eeda156b6433040ca2
 +  }
 +
 +  delete JSPROCESSACTORS.MLEngine;
-+  delete JSPROCESSACTORS.TranslationsEngine;
 +}
 +
  export var ActorManagerParent = {

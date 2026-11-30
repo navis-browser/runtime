@@ -1,11 +1,11 @@
 diff --git a/mobile/android/app/navis-prefs.js b/mobile/android/app/navis-prefs.js
+index b105558ed3b93b3481c3313ad69f1de1e7e4f4c1..df826847ba7fc493d655b6c21bd60f079cf46d55 100644
 --- a/mobile/android/app/navis-prefs.js
 +++ b/mobile/android/app/navis-prefs.js
-@@ -39,7 +39,10 @@
+@@ -39,6 +39,10 @@ pref("extensions.telemetry.EnvironmentAddonBuilder", false, locked);
  pref("captchadetection.actor.enabled", false, locked);
  pref("dom.push.enabled", false, locked);
  pref("browser.ml.enable", false, locked);
--pref("browser.translations.enable", false, locked);
 +pref("browser.translations.enable", true, locked);
 +pref("browser.translations.automaticallyPopup", false, locked);
 +pref("browser.translations.alwaysTranslateLanguages", "", locked);
@@ -9139,9 +9139,10 @@ diff --git a/toolkit/components/translations/jar.mn b/toolkit/components/transla
      content/global/translations/translations-document.sys.mjs (content/translations-document.sys.mjs)
      content/global/translations/translations-engine.sys.mjs   (content/translations-engine.sys.mjs)
 diff --git a/toolkit/modules/ActorManagerParent.sys.mjs b/toolkit/modules/ActorManagerParent.sys.mjs
+index c3e44a4675ec9ec30dfe72654289cfa44fea1d5c..4d35bc25a56ee9dd685be1455bf6aa89e5083ec4 100644
 --- a/toolkit/modules/ActorManagerParent.sys.mjs
 +++ b/toolkit/modules/ActorManagerParent.sys.mjs
-@@ -707,8 +707,10 @@
+@@ -707,8 +707,10 @@ if (!Services.prefs.getBoolPref("browser.pagedata.enabled", false)) {
  
  if (!AppConstants.MOZ_LOCAL_ML) {
    delete JSPROCESSACTORS.MLEngine;
@@ -9154,23 +9155,3 @@ diff --git a/toolkit/modules/ActorManagerParent.sys.mjs b/toolkit/modules/ActorM
  }
  
  if (AppConstants.platform != "android") {
-@@ -857,7 +859,7 @@
-     "PictureInPictureToggle",
-     "ReportBrokenSite",
-     "Thumbnails",
--    "Translations",
-+    ...(AppConstants.MOZ_DESKTOP_EMBEDDER ? [] : ["Translations"]),
-     "UnselectedTabHover",
-     "ViewSource",
-     "ViewSourcePage",
-@@ -866,7 +868,9 @@
-   }
- 
-   delete JSPROCESSACTORS.MLEngine;
--  delete JSPROCESSACTORS.TranslationsEngine;
-+  if (!AppConstants.MOZ_DESKTOP_EMBEDDER) {
-+    delete JSPROCESSACTORS.TranslationsEngine;
-+  }
- }
- 
- if (!AppConstants.MOZ_OBSERVABILITY_RUNTIME) {

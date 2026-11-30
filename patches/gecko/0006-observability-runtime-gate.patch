@@ -2322,7 +2322,7 @@ index 22dfab5a45f4c039bf48f9c2d97622d311de2dc1..e6a84470932063dbe7db7f707634db24
  with Files("docs/**"):
      SCHEDULES.exclusive = ["docs"]
 diff --git a/toolkit/components/moz.build b/toolkit/components/moz.build
-index 8bbf18d3ad42d9c3bf850663601f90cbaa84ef01..0bea4a1bb8c25ee7247d322bf138dfbbebe6be9c 100644
+index 825b91de2f6fde55943fc27a057b054235d74575..420f0a4082cb01eae808d994ecbab4e4dee479a1 100644
 --- a/toolkit/components/moz.build
 +++ b/toolkit/components/moz.build
 @@ -96,6 +96,12 @@ component_dirs = [
@@ -3458,11 +3458,11 @@ index 51afae845faf059fdcd4fd0c1a1811da40543781..1d65c031eaa6d8dad4bc8656feed2d98
  
  extern crate log;
 diff --git a/toolkit/modules/ActorManagerParent.sys.mjs b/toolkit/modules/ActorManagerParent.sys.mjs
-index b2fb38d17129ea576548e73f3a5f58c65463e237..19024c5a0386e6415cc998eb4288de9364465676 100644
+index badc09a7df32aa55bcb714ae8961b946b4e8aaf7..40b242e71bdaa370ccd3e79ae88ea9a3a0081035 100644
 --- a/toolkit/modules/ActorManagerParent.sys.mjs
 +++ b/toolkit/modules/ActorManagerParent.sys.mjs
-@@ -865,6 +865,11 @@ if (AppConstants.MOZ_DESKTOP_EMBEDDER) {
-   delete JSPROCESSACTORS.TranslationsEngine;
+@@ -861,6 +861,11 @@ if (AppConstants.MOZ_DESKTOP_EMBEDDER) {
+   delete JSPROCESSACTORS.MLEngine;
  }
  
 +if (!AppConstants.MOZ_OBSERVABILITY_RUNTIME) {
